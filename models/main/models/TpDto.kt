@@ -45,7 +45,7 @@ fun perioder(perioder: List<TpPeriode>): List<Utbetalingsperiode> {
 }
 
 fun tpUId(sakId: String, meldeperiode: String, stønad: StønadTypeTiltakspenger): UtbetalingId {
-    val uuid = uuid(SakId(sakId), Fagsystem.TILTAKSPENGER, meldeperiode, stønad)
+    val uuid = uuid2(SakId(sakId), Fagsystem.TILTAKSPENGER, meldeperiode, stønad)
     return UtbetalingId(uuid)
 }
 

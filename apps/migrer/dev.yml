@@ -1,0 +1,52 @@
+apiVersion: "nais.io/v1alpha1"
+kind: "Application"
+metadata:
+  name: migrer
+  namespace: helved
+  labels:
+    team: helved
+spec:
+  image: {{ image }}
+  terminationGracePeriodSeconds: 70
+  liveness:
+    path: /actuator/live
+    failureThreshold: 60
+    initialDelay: 600
+    periodSeconds: 1
+  readiness:
+    path: /actuator/ready
+    failureThreshold: 2160
+    initialDelay: 10
+    periodSeconds: 5
+  prometheus:
+    path: /actuator/metric
+    enabled: true
+  replicas:
+    min: 3
+    max: 3
+  resources:
+    limits:
+      memory: 1000Mi
+    requests:
+      memory: 1000Mi
+      cpu: 1000m
+  observability:
+    autoInstrumentation:
+      enabled: true
+      runtime: java
+    logging:
+      destinations:
+        - id: loki
+  azure:
+    application:
+      enabled: true
+  accessPolicy:
+    outbound:
+      rules:
+        - application: peisschtappern
+        - application: abetal
+        - application: logging
+          namespace: nais-system
+  kafka:
+    pool: nav-dev
+    streams: true

@@ -154,7 +154,7 @@ class IverksettingMigrator(
 
 fun uid(sakId: String, meldeperiode: String, stønad: Stønadstype, fagsystem: Fagsystem): UtbetalingId {
     return UtbetalingId(
-        uuid(
+        uuid2(
             sakId = models.SakId(sakId),
             fagsystem = fagsystem,
             meldeperiode = meldeperiode,

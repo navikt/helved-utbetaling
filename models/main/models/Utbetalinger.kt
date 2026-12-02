@@ -629,7 +629,22 @@ enum class StønadTypeValp(override val klassekode: String) : Stønadstype {
     ARBEIDSMARKEDSOPPLAERING_STUDIEREISE("TTOAAMOSTUDREIS");
 }
 
+fun uuid2(
+    sakId: SakId,
+    fagsystem: Fagsystem,
+    meldeperiode: String,
+    stønad: Stønadstype,
+): UUID {
+    val fields = listOf(fagsystem.name, sakId.id, meldeperiode, stønad.klassekode)
+    val input = fields.joinToString("") { "${it.length}:$it" }
+    val hash = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+    val bb = ByteBuffer.wrap(hash)
+    val mostSigBits = bb.long
+    val leastSigBits = bb.long
+    return UUID(mostSigBits, leastSigBits)
+}
 
+@Deprecated("potential collisions", replaceWith = ReplaceWith("uuid2"))
 fun uuid(
     sakId: SakId,
     fagsystem: Fagsystem,

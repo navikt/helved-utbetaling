@@ -9,16 +9,17 @@ include("dependency-platform")
 include(
     "apps:abetal",
     "apps:branntaarn",
+    "apps:migrer",
     "apps:peisschtappern",
     "apps:simulering",
     "apps:smokesignal",
+    "apps:snickerboa",
+    "apps:speiderhytta",
+    "apps:statistikkern",
     "apps:urskog",
     "apps:utsjekk",
     "apps:vedskiva",
-    "apps:snickerboa",
-    "apps:speiderhytta",
-    "apps:statistikkern"
-    )
+)
 
 include(
     "models",

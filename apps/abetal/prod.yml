@@ -43,6 +43,7 @@ spec:
   accessPolicy:
     inbound:
       rules:
+        - application: migrer
         - application: utbetal
           namespace: aap
     outbound:

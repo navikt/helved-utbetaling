@@ -26,3 +26,6 @@ spec:
     - team: helved
       application: statistikkern
       access: read
+    - team: helved
+      application: migrer
+      access: readwrite

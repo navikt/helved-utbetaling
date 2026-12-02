@@ -51,7 +51,13 @@ data class DpUtbetalingsdag(
     )
 }
 
-fun dpUId(sakId: String, meldeperiode: String, stønad: StønadTypeDagpenger): UtbetalingId {
+fun newDpUId(sakId: String, meldeperiode: String, stønad: StønadTypeDagpenger): UtbetalingId {
+    val uuid = uuid2(SakId(sakId), Fagsystem.DAGPENGER, meldeperiode, stønad)
+    return UtbetalingId(uuid)
+}
+
+@Suppress("DEPRECATION")
+fun oldDpUId(sakId: String, meldeperiode: String, stønad: StønadTypeDagpenger): UtbetalingId {
     val uuid = uuid(SakId(sakId), Fagsystem.DAGPENGER, meldeperiode, stønad)
     return UtbetalingId(uuid)
 }
@@ -90,7 +96,8 @@ object DpDto {
             .groupBy { it.meldeperiode to it.stønadstype() }
             .map { (group, utbetalinger) ->
                 val (meldeperiode, stønadstype) = group
-                dpUId(dpUtbetaling.sakId, meldeperiode, stønadstype) to dpUtbetaling.copy(utbetalinger = utbetalinger)
+                // TODO: after migration change to newDpUId
+                oldDpUId(dpUtbetaling.sakId, meldeperiode, stønadstype) to dpUtbetaling.copy(utbetalinger = utbetalinger)
             }
             .toMutableList()
 
@@ -166,4 +173,3 @@ object DpDto {
         )
     }
 }
-

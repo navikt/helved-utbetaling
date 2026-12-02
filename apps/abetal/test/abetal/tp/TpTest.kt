@@ -160,7 +160,7 @@ internal class TpTest : ConsumerTestBase() {
               ]
             }""".trimIndent()
         )
-        val uid = "db4aea1c-a343-54d1-504f-5ab063a5fc16"
+        val uid = tpUId(utbet.sakId, "2025-08-01/2025-08-14", StønadTypeTiltakspenger.ARBEIDSFORBEREDENDE_TRENING).toString()
         val transactionId = UUID.randomUUID().toString()
         TestRuntime.topics.tp.produce(transactionId) { utbet.asBytes() }
         TestRuntime.topics.status.assertThat().has(transactionId)

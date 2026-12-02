@@ -54,6 +54,7 @@ spec:
   accessPolicy:
     inbound:
       rules:
+        - application: migrer
         - application: helved-peisen
         - application: vedskiva
         - application: branntaarn

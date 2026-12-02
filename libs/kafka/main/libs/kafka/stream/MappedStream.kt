@@ -16,6 +16,18 @@ class MappedStream<K: Any, V : Any> internal constructor(
         logAudStream.to(topic.name, topic.produced())
     }
 
+    fun produceThenTombstone(topic: Topic<K, V>) {
+        val records = stream.flatMapValues<V> { value -> listOf(value, null) }
+        val audited = records.process({ LogAndAuditProduceTopicProcessor(topic) })
+        audited.to(topic.name, topic.produced())
+    }
+
+    fun tombstone(topic: Topic<K, V>) {
+        val tombstones = stream.mapValues<V> { _ -> null }
+        val audited = tombstones.process({ LogAndAuditProduceTopicProcessor(topic) })
+        audited.to(topic.name, topic.produced())
+    }
+
     fun materialize(store: Store<K, V>): KStore<K, V> {
         val internalKTable = stream.process({LogProduceStateStoreProcessor("${store.name}-materialize-log", store.name)}).toTable(Named("${store.name}-materialize").into(), materialized(store))
         return KStore(store, internalKTable)

@@ -66,7 +66,7 @@ internal class DpParameterizedTest : ConsumerParameterizedTestBase<DpUtbetaling>
     }
     
     override fun createUtbetalingId(sakId: String, uniqueKey: String, stønad: Stønadstype): UtbetalingId {
-        return dpUId(sakId, uniqueKey, stønad as StønadTypeDagpenger)
+        return oldDpUId(sakId, uniqueKey, stønad as StønadTypeDagpenger)
     }
     
     override fun createMessageDryrun(sakId: String, behandlingId: String, perioder: List<TestPeriode>, vedtakstidspunkt: LocalDateTime): DpUtbetaling {

@@ -85,7 +85,7 @@ internal class DpTest : ConsumerTestBase() {
               "beslutter": "dagpenger"
             }""".trimIndent()
         )
-        val uid = "26c8ad95-1731-e800-abd5-ba92ec6aad86"
+        val uid = oldDpUId(utbet.sakId, "2025-08-01/2025-08-14", StønadTypeDagpenger.DAGPENGER).toString()
         val transaction1 = UUID.randomUUID().toString()
         TestRuntime.topics.dp.produce(transaction1) { utbet.asBytes() }
         TestRuntime.topics.status.assertThat().has(transaction1)
@@ -174,15 +174,15 @@ internal class DpTest : ConsumerTestBase() {
     fun `edge case - tombstone utbetaling then resend meldeperioder`() {
         val sid = "AZps2"
         val abid = BehandlingId("AZrupr")
-        val auid = dpUId(sid, "132733037", StønadTypeDagpenger.DAGPENGER)
+        val auid = oldDpUId(sid, "132733037", StønadTypeDagpenger.DAGPENGER)
         val atid = "a19aeea6-bf92-7a7a-a2c0-d22dfde2c60c"
 
-        val buid = dpUId(sid, "132733485", StønadTypeDagpenger.DAGPENGER)
+        val buid = oldDpUId(sid, "132733485", StønadTypeDagpenger.DAGPENGER)
         val bbid = BehandlingId("AZruzh")
         val btid = "b19aeece-1848-79bb-bda5-369b7a16ec67"
 
         val cbid = BehandlingId("AZsfGC")
-        val cuid = dpUId(sid, "132735021", StønadTypeDagpenger.DAGPENGER)
+        val cuid = oldDpUId(sid, "132735021", StønadTypeDagpenger.DAGPENGER)
         val ctid = "c19b1f18-2199-7395-b8f3-82c497ce2941"
 
         val expectedUtbetalingA = utbetaling(
@@ -372,15 +372,15 @@ internal class DpTest : ConsumerTestBase() {
     fun `aggregate - building utbetaling state with multiple transactions`() {
         val sid = "AZps"
         val abid = BehandlingId("AZrupr")
-        val auid = dpUId(sid, "132733037", StønadTypeDagpenger.DAGPENGER)
+        val auid = oldDpUId(sid, "132733037", StønadTypeDagpenger.DAGPENGER)
         val atid = "019aeea6-bf92-7a7a-a2c0-d22dfde2c60c"
 
-        val buid = dpUId(sid, "132733485", StønadTypeDagpenger.DAGPENGER)
+        val buid = oldDpUId(sid, "132733485", StønadTypeDagpenger.DAGPENGER)
         val bbid = BehandlingId("AZruzh")
         val btid = "019aeece-1848-79bb-bda5-369b7a16ec67"
 
         val cbid = BehandlingId("AZsfGC")
-        val cuid = dpUId(sid, "132735021", StønadTypeDagpenger.DAGPENGER)
+        val cuid = oldDpUId(sid, "132735021", StønadTypeDagpenger.DAGPENGER)
         val ctid = "019b1f18-2199-7395-b8f3-82c497ce2941"
 
         val a =
@@ -531,7 +531,7 @@ internal class DpTest : ConsumerTestBase() {
         val sid = SakId("$nextInt")
         var bid = BehandlingId("$nextInt")
         var tid = UUID.randomUUID().toString()
-        val uid = dpUId(sid.id, "1-15 aug", StønadTypeDagpenger.DAGPENGER)
+        val uid = oldDpUId(sid.id, "1-15 aug", StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(tid) {
             Dp.utbetaling(sid.id, bid.id) {
@@ -578,8 +578,8 @@ internal class DpTest : ConsumerTestBase() {
         val sid = SakId("$nextInt")
         val bid = BehandlingId("$nextInt")
         var tid = UUID.randomUUID().toString()
-        var uid1 = dpUId(sid.id, "1-15 aug", StønadTypeDagpenger.DAGPENGER)
-        var uid2 = dpUId(sid.id, "2-13 sep", StønadTypeDagpenger.DAGPENGER)
+        var uid1 = oldDpUId(sid.id, "1-15 aug", StønadTypeDagpenger.DAGPENGER)
+        var uid2 = oldDpUId(sid.id, "2-13 sep", StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(tid) {
             Dp.utbetaling(sid.id, bid.id) {
@@ -603,8 +603,8 @@ internal class DpTest : ConsumerTestBase() {
 
         val bid2 = BehandlingId("$nextInt")
         tid = UUID.randomUUID().toString()
-        uid1 = dpUId(sid.id, "2-16 aug", StønadTypeDagpenger.DAGPENGER)
-        uid2 = dpUId(sid.id, "3-12 sep", StønadTypeDagpenger.DAGPENGER)
+        uid1 = oldDpUId(sid.id, "2-16 aug", StønadTypeDagpenger.DAGPENGER)
+        uid2 = oldDpUId(sid.id, "3-12 sep", StønadTypeDagpenger.DAGPENGER)
         TestRuntime.topics.dp.produce(tid) {
             Dp.utbetaling(sid.id, bid2.id) {
                 meldekort("2-16 aug", 2.aug, 16.aug, 200u, 200u)
@@ -636,8 +636,8 @@ internal class DpTest : ConsumerTestBase() {
         val sid = SakId("$nextInt")
         val bid = BehandlingId("$nextInt")
         var tid = UUID.randomUUID().toString()
-        var uid1 = dpUId(sid.id, "1-15 aug", StønadTypeDagpenger.DAGPENGER)
-        var uid2 = dpUId(sid.id, "2-13 sep", StønadTypeDagpenger.DAGPENGER)
+        var uid1 = oldDpUId(sid.id, "1-15 aug", StønadTypeDagpenger.DAGPENGER)
+        var uid2 = oldDpUId(sid.id, "2-13 sep", StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(tid) {
             Dp.utbetaling(sid.id, bid.id) {
@@ -666,8 +666,8 @@ internal class DpTest : ConsumerTestBase() {
 
         val bid2 = BehandlingId("$nextInt")
         tid = UUID.randomUUID().toString()
-        uid1 = dpUId(sid.id, "2-16 aug", StønadTypeDagpenger.DAGPENGER)
-        uid2 = dpUId(sid.id, "3-12 sep", StønadTypeDagpenger.DAGPENGER)
+        uid1 = oldDpUId(sid.id, "2-16 aug", StønadTypeDagpenger.DAGPENGER)
+        uid2 = oldDpUId(sid.id, "3-12 sep", StønadTypeDagpenger.DAGPENGER)
         TestRuntime.topics.dp.produce(tid) {
             Dp.utbetaling(sid.id, bid2.id) {
                 meldekort("2-16 aug", 1.aug, 15.aug, 200u, 200u)
@@ -701,8 +701,8 @@ internal class DpTest : ConsumerTestBase() {
         val transactionId = UUID.randomUUID().toString()
         val meldeperiode1 = "132460781"
         val meldeperiode2 = "232460781"
-        val uid1 = dpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
-        val uid2 = dpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
+        val uid1 = oldDpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
+        val uid2 = oldDpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
 
         val expectedUtbetaling1 = utbetaling(
             action = Action.CREATE,
@@ -795,10 +795,10 @@ internal class DpTest : ConsumerTestBase() {
         val transactionId = UUID.randomUUID().toString()
         val meldeperiode1 = "132460781"
         val meldeperiode2 = "232460781"
-        val uid1 = dpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
-        val uid2 = dpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGERFERIE)
-        val uid3 = dpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
-        val uid4 = dpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGERFERIE)
+        val uid1 = oldDpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
+        val uid2 = oldDpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGERFERIE)
+        val uid3 = oldDpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
+        val uid4 = oldDpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGERFERIE)
 
         val expectedUtbetaling1 = utbetaling(
             action = Action.CREATE,
@@ -950,9 +950,9 @@ internal class DpTest : ConsumerTestBase() {
         val meldeperiode1 = "132460781"
         val meldeperiode2 = "232460781"
         val meldeperiode3 = "132462765"
-        val uid1 = dpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
-        val uid2 = dpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
-        val uid3 = dpUId(sid.id, meldeperiode3, StønadTypeDagpenger.DAGPENGER)
+        val uid1 = oldDpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
+        val uid2 = oldDpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
+        val uid3 = oldDpUId(sid.id, meldeperiode3, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(transactionId) {
             Dp.utbetaling(sid.id, bid.id) {
@@ -1071,8 +1071,8 @@ internal class DpTest : ConsumerTestBase() {
         val transactionId2 = UUID.randomUUID().toString()
         val meldeperiode1 = "132460781"
         val meldeperiode2 = "232460781"
-        val uid1 = dpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
-        val uid2 = dpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
+        val uid1 = oldDpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
+        val uid2 = oldDpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
 
         val existingUtbetaling = utbetaling(
             action = Action.CREATE,
@@ -1165,7 +1165,7 @@ internal class DpTest : ConsumerTestBase() {
         val transactionId1 = UUID.randomUUID().toString()
         val transactionId2 = UUID.randomUUID().toString()
         val meldeperiode1 = "132460781"
-        val uid1 = dpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
+        val uid1 = oldDpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
         val periodeId = PeriodeId()
 
         val utbetaling = utbetaling(
@@ -1246,7 +1246,7 @@ internal class DpTest : ConsumerTestBase() {
         val bid2 = BehandlingId("$nextInt")
         val transactionId1 = UUID.randomUUID().toString()
         val meldeperiode1 = "132460781"
-        val uid1 = dpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGERFERIE)
+        val uid1 = oldDpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGERFERIE)
 
         TestRuntime.topics.utbetalinger.produce(uid1.toString()) {
             utbetaling(
@@ -1345,7 +1345,7 @@ internal class DpTest : ConsumerTestBase() {
     fun `edge case - resending cancelled meldeperiode`() {
         val sid = SakId("$nextInt")
         val meldeperiode = "132460781"
-        val uid = dpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
+        val uid = oldDpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
         val bid1 = BehandlingId("$nextInt")
         val bid2 = BehandlingId("$nextInt")
         val bid3 = BehandlingId("$nextInt")
@@ -1474,9 +1474,9 @@ internal class DpTest : ConsumerTestBase() {
         val sid = SakId("$nextInt")
         val bid = BehandlingId("$nextInt")
         val transactionId = UUID.randomUUID().toString()
-        val uid1 = dpUId(sid.id, "132460781", StønadTypeDagpenger.DAGPENGER)
-        val uid2 = dpUId(sid.id, "232460781", StønadTypeDagpenger.DAGPENGER)
-        val uid3 = dpUId(sid.id, "132462765", StønadTypeDagpenger.DAGPENGER)
+        val uid1 = oldDpUId(sid.id, "132460781", StønadTypeDagpenger.DAGPENGER)
+        val uid2 = oldDpUId(sid.id, "232460781", StønadTypeDagpenger.DAGPENGER)
+        val uid3 = oldDpUId(sid.id, "132462765", StønadTypeDagpenger.DAGPENGER)
         val pid1 = PeriodeId()
         val pid2 = PeriodeId()
 
@@ -1642,7 +1642,7 @@ internal class DpTest : ConsumerTestBase() {
         val bid = BehandlingId("$nextInt")
         val transactionId = UUID.randomUUID().toString()
         val ident = "14518800192"
-        val uid = dpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
+        val uid = oldDpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
 
         val dpUtbetaling = DpUtbetaling(
             sakId = sid.id,
@@ -1704,7 +1704,7 @@ internal class DpTest : ConsumerTestBase() {
         val bid1 = BehandlingId("$nextInt")
         val tid1 = UUID.randomUUID().toString()
         val m1 = "734734234"
-        val uid1 = dpUId(sid.id, m1, StønadTypeDagpenger.DAGPENGER)
+        val uid1 = oldDpUId(sid.id, m1, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(tid1) {
             Dp.utbetaling(sid.id, bid1.id) {
@@ -1778,7 +1778,7 @@ internal class DpTest : ConsumerTestBase() {
         val bid2 = BehandlingId("$nextInt")
         val tid2 = UUID.randomUUID().toString()
         val m2 = "487938984"
-        val uid2 = dpUId(sid.id, m2, StønadTypeDagpenger.DAGPENGER)
+        val uid2 = oldDpUId(sid.id, m2, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(tid2) {
             Dp.utbetaling(sid.id, bid2.id) {
@@ -1854,7 +1854,7 @@ internal class DpTest : ConsumerTestBase() {
         val bid3 = BehandlingId("$nextInt")
         val tid3 = UUID.randomUUID().toString()
         val m3 = "898597468"
-        val uid3 = dpUId(sid.id, m3, StønadTypeDagpenger.DAGPENGER)
+        val uid3 = oldDpUId(sid.id, m3, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(tid3) {
             Dp.utbetaling(sid.id, bid3.id) {
@@ -1934,7 +1934,7 @@ internal class DpTest : ConsumerTestBase() {
         val bid = BehandlingId("$nextInt")
         val transactionId = UUID.randomUUID().toString()
         val meldeperiode = "132460781"
-        val uid = dpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
+        val uid = oldDpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
 
         val expectedUtbetaling = utbetaling(
             action = Action.CREATE,
@@ -2006,7 +2006,7 @@ internal class DpTest : ConsumerTestBase() {
         val bid = BehandlingId("$nextInt")
         val transactionId = UUID.randomUUID().toString()
         val meldeperiode = "132460781"
-        val uid = dpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
+        val uid = oldDpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
 
         val expectedUtbetaling = utbetaling(
             action = Action.CREATE,
@@ -2076,7 +2076,7 @@ internal class DpTest : ConsumerTestBase() {
         val bid = BehandlingId("$nextInt")
         val transactionId = UUID.randomUUID().toString()
         val meldeperiode = "132460781"
-        val uid = dpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
+        val uid = oldDpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dpIntern.produce(transactionId) {
             Dp.utbetaling(sid.id, bid.id) {
@@ -2114,7 +2114,7 @@ internal class DpTest : ConsumerTestBase() {
         val sid = SakId("$nextInt")
         val bid = BehandlingId("$nextInt")
         val meldeperiode = "132460781"
-        val uid = dpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
+        val uid = oldDpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(transactionId) {
             Dp.utbetaling(sid.id, bid.id) {

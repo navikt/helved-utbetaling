@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+    <shutdownHook class="ch.qos.logback.core.hook.DefaultShutdownHook"/>
+
+    <appender name="json" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="libs.utils.LogJsonEncoder"/>
+    </appender>
+
+    <appender name="secureLog" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
+        <destination>team-logs.nais-system:5170</destination>
+        <keepAliveDuration>30 seconds</keepAliveDuration>
+        <writeTimeout>1 minute</writeTimeout>
+        <reconnectionDelay>1 second</reconnectionDelay>
+        <connectionTimeout>5 seconds</connectionTimeout>
+        <encoder class="libs.utils.LogJsonEncoder">
+            <customFields>{"google_cloud_project":"${GOOGLE_CLOUD_PROJECT}","nais_namespace_name":"${NAIS_NAMESPACE}","nais_pod_name":"${HOSTNAME}","nais_container_name":"${NAIS_APP_NAME}"}</customFields>
+        </encoder>
+    </appender>
+
+    <appender name="auditLog" class="net.logstash.logback.appender.LogstashTcpSocketAppender">
+        <destination>team-logs.nais-system:5170</destination>
+        <keepAliveDuration>30 seconds</keepAliveDuration>
+        <writeTimeout>1 minute</writeTimeout>
+        <reconnectionDelay>1 second</reconnectionDelay>
+        <connectionTimeout>5 seconds</connectionTimeout>
+        <encoder class="libs.utils.LogJsonEncoder">
+            <customFields>{"google_cloud_project":"${GOOGLE_CLOUD_PROJECT}","nais_namespace_name":"${NAIS_NAMESPACE}","nais_pod_name":"${HOSTNAME}","nais_container_name":"${NAIS_APP_NAME}","team_audit":"helved"}</customFields>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="json"/>
+    </root>
+
+    <!-- disable noisy logs on deploy -->
+    <logger name="org.apache.kafka.streams.processor.internals.DefaultStateUpdater" level="WARN"/>
+    <logger name="org.apache.kafka.streams.processor.internals.TaskManager" level="WARN"/>
+
+    <logger name="app"       level="INFO" additivity="false"><appender-ref ref="json"/></logger>
+    <logger name="auth"      level="INFO" additivity="false"><appender-ref ref="json"/></logger>
+    <logger name="http"      level="INFO" additivity="false"><appender-ref ref="json"/></logger>
+    <logger name="jdbc"      level="INFO" additivity="false"><appender-ref ref="json"/></logger>
+    <logger name="kafka"     level="INFO" additivity="false"><appender-ref ref="json"/></logger>
+    <logger name="mq"        level="INFO" additivity="false"><appender-ref ref="json"/></logger>
+    <logger name="ws"        level="INFO" additivity="false"><appender-ref ref="json"/></logger>
+    <logger name="secureLog" level="TRACE" additivity="false"><appender-ref ref="secureLog"/></logger>
+    <logger name="audit"     level="TRACE" additivity="false"><appender-ref ref="auditLog"/></logger>
+</configuration>

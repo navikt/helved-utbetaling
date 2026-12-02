@@ -82,8 +82,8 @@ internal class AbetalTest {
         val transactionId = UUID.randomUUID().toString()
         val meldeperiode1 = "132460781"
         val meldeperiode2 = "232460781"
-        val uid1 = dpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
-        val uid2 = dpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
+        val uid1 = oldDpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
+        val uid2 = oldDpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(transactionId) {
             Dp.utbetaling(sid.id, bid.id) {
@@ -230,7 +230,7 @@ internal class AbetalTest {
         val key = UUID.randomUUID().toString()
         val meldeperiode = UUID.randomUUID().toString()
         val sid = SakId("$nextInt")
-        val uid = dpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
+        val uid = oldDpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(key) {
             Dp.utbetaling(sid.id) {
@@ -263,7 +263,7 @@ internal class AbetalTest {
         val key = UUID.randomUUID().toString()
         val meldeperiode = UUID.randomUUID().toString()
         val sid = SakId("$nextInt")
-        val uid = dpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
+        val uid = oldDpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(key) {
             Dp.utbetaling(sid.id) {
@@ -295,9 +295,9 @@ internal class AbetalTest {
         val key = UUID.randomUUID().toString()
         val sid = SakId("$nextInt")
         val meldeperiode1 = UUID.randomUUID().toString()
-        val uid1 = dpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
+        val uid1 = oldDpUId(sid.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
         val meldeperiode2 = UUID.randomUUID().toString()
-        val uid2 = dpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
+        val uid2 = oldDpUId(sid.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(key) {
             Dp.utbetaling(sid.id) {
@@ -355,7 +355,7 @@ internal class AbetalTest {
         val meldeperiode = UUID.randomUUID().toString()
         val sid = SakId("$nextInt")
         val bid = BehandlingId("$nextInt")
-        val uid = dpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
+        val uid = oldDpUId(sid.id, meldeperiode, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.utbetalinger.produce("$uid") {
             utbetaling(
@@ -406,8 +406,8 @@ internal class AbetalTest {
         val transactionId2 = UUID.randomUUID().toString()
         val meldeperiode1 = "2024-06-10"
         val meldeperiode2 = "2024-06-24"
-        val uid1 = dpUId(sakId.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
-        val uid2 = dpUId(sakId.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
+        val uid1 = oldDpUId(sakId.id, meldeperiode1, StønadTypeDagpenger.DAGPENGER)
+        val uid2 = oldDpUId(sakId.id, meldeperiode2, StønadTypeDagpenger.DAGPENGER)
 
         TestRuntime.topics.dp.produce(transactionId1) {
             Dp.utbetaling(

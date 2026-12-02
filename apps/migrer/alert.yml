@@ -1,0 +1,59 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: migrer-alerts
+  namespace: helved
+  labels:
+    team: helved
+spec:
+  groups:
+    - name: app
+      rules:
+        - alert: unavailable
+          expr: sum(kube_deployment_status_replicas_available{app="migrer", namespace="helved"} offset 5m) by (deployment, namespace) == 0
+          for: 5m
+          annotations:
+            consequence: 'migrer er dau'
+            action: '`kubectl describe pod -l app=migrer` -> `kubectl logs -l app=migrer`'
+          labels:
+            namespace: helved
+            severity: critical
+
+    - name: kafka
+      rules:
+        - alert: lag
+          expr: sum(kafka_consumer_fetch_manager_records_lag{app="migrer", namespace="helved"}) by(topic) > 5
+          for: 10m
+          annotations:
+            summary: topic {{ labels.topic }} har uleste records.
+            action:  mest sansynlig en feil så vi ikke får lest neste record.
+            consequence: bottleneck
+          labels:
+            namespace: helved
+            severity: warning
+
+    - name: vulnerabilities
+      rules:
+        - alert: CriticalVulnerability
+          expr: sum by (workload_name, workload_namespace) (nais_workload_vulnerabilities{severity="CRITICAL", workload_namespace="helved", workload_type!="platform", workload_cluster="prod"}) > 0
+          for: 10m
+          annotations:
+            summary: "Kritisk sårbarhet (CVSS >= 9.0) i {{ $labels.workload_name }}"
+            action: "NAIS Console: https://console.nav.cloud.nais.io/team/helved/prod-gcp/app/{{ $labels.workload_name }}/vulnerabilities"
+          labels:
+            namespace: helved
+            severity: critical
+            alert_type: custom
+            slack_layout: helved-vulnerability
+
+        - alert: HighVulnerability
+          expr: sum by (workload_name, workload_namespace) (nais_workload_vulnerabilities{severity="HIGH", workload_namespace="helved", workload_type!="platform", workload_cluster="prod"}) > 0
+          for: 10m
+          annotations:
+            summary: "Høy sårbarhet (CVSS 7.0-8.9) i {{ $labels.workload_name }}"
+            action: "NAIS Console: https://console.nav.cloud.nais.io/team/helved/prod-gcp/app/{{ $labels.workload_name }}/vulnerabilities"
+          labels:
+            namespace: helved
+            severity: high
+            alert_type: custom
+            slack_layout: helved-vulnerability

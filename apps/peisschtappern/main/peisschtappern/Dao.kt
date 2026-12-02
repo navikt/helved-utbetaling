@@ -397,7 +397,9 @@ data class Daos(
             orderBy: String? = null,
             direction: String,
         ): Page {
-            val orderClause = if (orderBy != null) "ORDER BY $orderBy $direction" else ""
+            val orderClause = if (orderBy != null) {
+                "ORDER BY $orderBy $direction, topic_name $direction, id $direction"
+            } else ""
             val sql = """
                 WITH unified AS (${channels.joinToString(" UNION ALL ") { channel -> """
                     SELECT 
