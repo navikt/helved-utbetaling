@@ -14,7 +14,8 @@ import java.time.Instant
 class PeisClient(
     private val config: Config,
     private val client: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(1)).build(),
-    private val json: Json = Json { ignoreUnknownKeys = true }
+    private val json: Json = Json { ignoreUnknownKeys = true },
+    private val azure: AzureTokenProvider = AzureTokenProvider(config.azure, config.peisScope, client)
 ) {
     fun fetchPage(topic: String, page: Int, cutoff: Instant, pageSize: Int = 500): Page {
         require(page > 0) { "Page must be positive" }
@@ -32,6 +33,7 @@ class PeisClient(
         val request = HttpRequest.newBuilder()
             .uri(URI("${config.peis.toString().trimEnd('/')}/api/messages?$query"))
             .timeout(Duration.ofSeconds(60))
+            .header("Authorization", "Bearer ${azure.accessToken()}")
             .GET()
             .build()
 

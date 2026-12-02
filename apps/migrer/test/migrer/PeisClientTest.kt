@@ -4,6 +4,10 @@ import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import java.time.Instant
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import kotlin.test.*
 
 class PeisClientTest {
@@ -31,6 +35,14 @@ class PeisClientTest {
             assertEquals("2", query["pageSize"])
             assertEquals(cutoff.toString(), query["tom"])
         }
+        assertEquals(listOf<String?>("Bearer ${peis.token}", "Bearer ${peis.token}"), peis.authorizationHeaders)
+        assertEquals(1, peis.tokenRequests.size)
+        assertEquals(mapOf(
+            "client_id" to peis.config.azure.clientId,
+            "client_secret" to peis.config.azure.clientSecret,
+            "scope" to peis.config.peisScope,
+            "grant_type" to "client_credentials"
+        ), peis.tokenRequests.single())
     }
 
     @Test
@@ -58,6 +70,32 @@ class PeisClientTest {
         }
 
         assertEquals("Peisschtappern returned HTTP 503", error.message)
+    }
+
+    @Test
+    fun `fake avviser forespørsler uten bearer-token`() {
+        HttpClient.newHttpClient().use { http ->
+            val request = HttpRequest.newBuilder()
+                .uri(URI("${peis.config.peis}/api/messages?page=1"))
+                .GET()
+                .build()
+
+            val response = http.send(request, HttpResponse.BodyHandlers.discarding())
+
+            assertEquals(401, response.statusCode())
+        }
+    }
+
+    @Test
+    fun `avbryter før meldingshenting hvis Azure avviser klienten`() {
+        peis.tokenStatus = 401
+
+        val error = assertFailsWith<IllegalStateException> {
+            client.fetchDpMessages(cutoff) { fail("Ingen meldinger forventet") }
+        }
+
+        assertEquals("Azure token provider returned HTTP 401", error.message)
+        assertEquals(emptyList(), peis.requests)
     }
 
     @Test

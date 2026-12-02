@@ -40,6 +40,9 @@ spec:
   azure:
     application:
       enabled: true
+  env:
+    - name: PEISSCHTAPPERN_SCOPE
+      value: api://prod-gcp.helved.peisschtappern/.default
   accessPolicy:
     outbound:
       rules:
