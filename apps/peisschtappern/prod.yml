@@ -31,10 +31,10 @@ spec:
     max: 1
   resources:
     limits:
-      memory: 512Mi
+      memory: 2048Mi
     requests:
-      memory: 512Mi
-      cpu: 200m
+      memory: 2048Mi
+      cpu: 400m
   observability:
     autoInstrumentation:
       enabled: true
