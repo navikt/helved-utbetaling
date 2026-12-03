@@ -61,6 +61,12 @@ subgraph Topologi
     %% STATE STORES
     helved.pending-utbetalinger.v1-state-store-v4[(helved.pending-utbetalinger.v1-state-store-v4)]
 	helved.saker.v1-state-store[(helved.saker.v1-state-store)]
+	helved.sak-sperre-dagpenger-state-store-v1[(helved.sak-sperre-dagpenger-state-store-v1)]
+	helved.sak-sperre-aap-state-store-v1[(helved.sak-sperre-aap-state-store-v1)]
+	helved.sak-sperre-tiltakspenger-state-store-v1[(helved.sak-sperre-tiltakspenger-state-store-v1)]
+	helved.sak-sperre-tilleggsstonader-state-store-v1[(helved.sak-sperre-tilleggsstonader-state-store-v1)]
+	helved.sak-sperre-historisk-state-store-v1[(helved.sak-sperre-historisk-state-store-v1)]
+	helved.sak-sperre-valp-state-store-v1[(helved.sak-sperre-valp-state-store-v1)]
     
     %% DATABASES
     
@@ -89,38 +95,38 @@ subgraph Topologi
 	dptuple-leftjoin-saker-repartition --> dptuple-leftjoin-saker
 	helved.saker.v1-state-store --> dptuple-leftjoin-saker
 	dptuple-leftjoin-saker --> helved.status.v1
-	dptuple-leftjoin-saker --> helved.oppdrag.v1
-	dptuple-leftjoin-saker --> helved.pending-utbetalinger.v1
-	dptuple-leftjoin-saker --> helved.simuleringer.v1
+	dptuple-leftjoin-saker --> helved.dryrun-ts.v1
 	dptuple-leftjoin-saker --> helved.dryrun-aap.v1
 	dptuple-leftjoin-saker --> helved.dryrun-dp.v1
-	dptuple-leftjoin-saker --> helved.dryrun-ts.v1
 	dptuple-leftjoin-saker --> helved.dryrun-tp.v1
 	dptuple-leftjoin-saker --> helved.dryrun-valp.v1
 	dptuple-leftjoin-saker --> helved.dryrun-historisk.v1
+	dptuple-leftjoin-saker --> helved.oppdrag.v1
+	dptuple-leftjoin-saker --> helved.pending-utbetalinger.v1
+	dptuple-leftjoin-saker --> helved.simuleringer.v1
 	tptuple-leftjoin-saker-repartition --> tptuple-leftjoin-saker
 	helved.saker.v1-state-store --> tptuple-leftjoin-saker
+	tptuple-leftjoin-saker --> helved.status.v1
+	tptuple-leftjoin-saker --> helved.dryrun-tp.v1
+	tptuple-leftjoin-saker --> helved.pending-utbetalinger.v1
+	tptuple-leftjoin-saker --> helved.oppdrag.v1
+	tptuple-leftjoin-saker --> helved.simuleringer.v1
 	tptuple-leftjoin-saker --> helved.dryrun-aap.v1
 	tptuple-leftjoin-saker --> helved.dryrun-dp.v1
 	tptuple-leftjoin-saker --> helved.dryrun-ts.v1
-	tptuple-leftjoin-saker --> helved.dryrun-tp.v1
 	tptuple-leftjoin-saker --> helved.dryrun-valp.v1
 	tptuple-leftjoin-saker --> helved.dryrun-historisk.v1
-	tptuple-leftjoin-saker --> helved.simuleringer.v1
-	tptuple-leftjoin-saker --> helved.oppdrag.v1
-	tptuple-leftjoin-saker --> helved.status.v1
-	tptuple-leftjoin-saker --> helved.pending-utbetalinger.v1
 	tstuple-leftjoin-saker-repartition --> tstuple-leftjoin-saker
 	helved.saker.v1-state-store --> tstuple-leftjoin-saker
 	tstuple-leftjoin-saker --> helved.status.v1
-	tstuple-leftjoin-saker --> helved.oppdrag.v1
-	tstuple-leftjoin-saker --> helved.pending-utbetalinger.v1
 	tstuple-leftjoin-saker --> helved.dryrun-aap.v1
 	tstuple-leftjoin-saker --> helved.dryrun-dp.v1
 	tstuple-leftjoin-saker --> helved.dryrun-ts.v1
 	tstuple-leftjoin-saker --> helved.dryrun-tp.v1
 	tstuple-leftjoin-saker --> helved.dryrun-valp.v1
 	tstuple-leftjoin-saker --> helved.dryrun-historisk.v1
+	tstuple-leftjoin-saker --> helved.pending-utbetalinger.v1
+	tstuple-leftjoin-saker --> helved.oppdrag.v1
 	tstuple-leftjoin-saker --> helved.simuleringer.v1
 	historisktuple-leftjoin-saker-repartition --> historisktuple-leftjoin-saker
 	helved.saker.v1-state-store --> historisktuple-leftjoin-saker
@@ -131,21 +137,21 @@ subgraph Topologi
 	historisktuple-leftjoin-saker --> helved.dryrun-valp.v1
 	historisktuple-leftjoin-saker --> helved.dryrun-historisk.v1
 	historisktuple-leftjoin-saker --> helved.simuleringer.v1
-	historisktuple-leftjoin-saker --> helved.status.v1
 	historisktuple-leftjoin-saker --> helved.oppdrag.v1
+	historisktuple-leftjoin-saker --> helved.status.v1
 	historisktuple-leftjoin-saker --> helved.pending-utbetalinger.v1
 	valptuple-leftjoin-saker-repartition --> valptuple-leftjoin-saker
 	helved.saker.v1-state-store --> valptuple-leftjoin-saker
-	valptuple-leftjoin-saker --> helved.status.v1
 	valptuple-leftjoin-saker --> helved.dryrun-aap.v1
 	valptuple-leftjoin-saker --> helved.dryrun-dp.v1
 	valptuple-leftjoin-saker --> helved.dryrun-ts.v1
 	valptuple-leftjoin-saker --> helved.dryrun-tp.v1
 	valptuple-leftjoin-saker --> helved.dryrun-valp.v1
 	valptuple-leftjoin-saker --> helved.dryrun-historisk.v1
+	valptuple-leftjoin-saker --> helved.simuleringer.v1
+	valptuple-leftjoin-saker --> helved.status.v1
 	valptuple-leftjoin-saker --> helved.pending-utbetalinger.v1
 	valptuple-leftjoin-saker --> helved.oppdrag.v1
-	valptuple-leftjoin-saker --> helved.simuleringer.v1
 
     %% TABLE STREAMS
     
@@ -237,4 +243,10 @@ style from-team-mulighetsrommet.tilskudd.utbetaling-v1-repartition fill:#c233b4,
 style helved.utbetalinger-valp.v1 fill:#c233b4, stroke:#2a204a, stroke-width:2px, color:#2a204a
 style helved.pending-utbetalinger.v1-state-store-v4 fill:#78369f, stroke:#2a204a, stroke-width:2px, color:#2a204a
 style helved.saker.v1-state-store fill:#78369f, stroke:#2a204a, stroke-width:2px, color:#2a204a
+style helved.sak-sperre-dagpenger-state-store-v1 fill:#78369f, stroke:#2a204a, stroke-width:2px, color:#2a204a
+style helved.sak-sperre-aap-state-store-v1 fill:#78369f, stroke:#2a204a, stroke-width:2px, color:#2a204a
+style helved.sak-sperre-tiltakspenger-state-store-v1 fill:#78369f, stroke:#2a204a, stroke-width:2px, color:#2a204a
+style helved.sak-sperre-tilleggsstonader-state-store-v1 fill:#78369f, stroke:#2a204a, stroke-width:2px, color:#2a204a
+style helved.sak-sperre-historisk-state-store-v1 fill:#78369f, stroke:#2a204a, stroke-width:2px, color:#2a204a
+style helved.sak-sperre-valp-state-store-v1 fill:#78369f, stroke:#2a204a, stroke-width:2px, color:#2a204a
 

@@ -85,6 +85,10 @@ object DocumentedErrors {
             UTBETALING_FINNES_ALLEREDE(
                 "Utbetalingen finnes allerede",
                 "$URL/kom_i_gang/opprett_utbetaling#utbetaling-finnes-allerede"
+            ),
+            UTBETALING_UNDER_BEHANDLING(
+                "Saken har en utbetaling som ikke er ferdig behandlet. Vent til den har fått status OK eller FEILET før du sender en ny",
+                "$URL/kom_i_gang/opprett_utbetaling#utbetaling-under-behandling"
             )
         }
 

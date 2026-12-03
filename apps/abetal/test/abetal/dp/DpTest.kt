@@ -1435,7 +1435,7 @@ internal class DpTest : ConsumerTestBase() {
             }
             .get(uid.toString())
 
-        kvitterOk(tid3, oppdrag2, listOf(uid))
+        kvitterOk(tid2, oppdrag2, listOf(uid))
         TestRuntime.topics.saker.produce(SakKey(sid, Fagsystem.DAGPENGER), setOf())
         TestRuntime.topics.utbetalinger.assertThat().has(uid.toString())
         TestRuntime.topics.dp.produce(tid3) {

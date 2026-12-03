@@ -43,6 +43,7 @@ class StatusOnProcessingErrorHandler : ProcessingExceptionHandler {
 
         val statusRecord = statusRecord(
             key = key,
+            timestamp = context.timestamp(),
             error = error,
             fagsystem = fagsystem,
         )
@@ -52,11 +53,14 @@ class StatusOnProcessingErrorHandler : ProcessingExceptionHandler {
 
 private fun statusRecord(
     key: String,
+    timestamp: Long,
     error: ApiError,
     fagsystem: Fagsystem,
 ): ProducerRecord<ByteArray?, ByteArray?> {
     val record = ProducerRecord(
         Topics.status.name,
+        null,
+        timestamp,
         StringSerializer().serialize(Topics.status.name, key),
         KotlinxSerializer(serializer<StatusReply>()).serialize(Topics.status.name, StatusReply.err(error))
     )

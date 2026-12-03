@@ -111,6 +111,7 @@ fun kvitterOk(transactionId: String, oppdrag: Oppdrag, uids: List<UtbetalingId>)
             mmel = Mmel().apply { alvorlighetsgrad = "00" }
         }
     }
+    TestRuntime.topics.status.produce(transactionId) { StatusReply.ok() }
 }
 
 /**

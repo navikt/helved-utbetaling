@@ -321,6 +321,7 @@ internal class AbetalTest {
         TestRuntime.topics.oppdrag.produce(key, mapOf("uids" to "$uid1")) {
             oppdrag1.apply { mmel = Mmel().apply { alvorlighetsgrad = "00" } }
         }
+        TestRuntime.topics.status.produce(key) { StatusReply.ok() }
 
         TestRuntime.topics.utbetalinger.assertThat().has(uid1.toString())
 
@@ -428,6 +429,7 @@ internal class AbetalTest {
         TestRuntime.topics.oppdrag.produce(transactionId1, mapOf("uids" to "$uid1")) {
             oppdrag1.apply { mmel = Mmel().apply { alvorlighetsgrad = "00" } }
         }
+        TestRuntime.topics.status.produce(transactionId1) { StatusReply.ok() }
 
         TestRuntime.topics.utbetalinger.assertThat().has(uid1.toString())
         TestRuntime.topics.saker.produce(SakKey(sakId, Fagsystem.DAGPENGER)) {

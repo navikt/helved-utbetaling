@@ -1,5 +1,6 @@
 package abetal
 
+import abetal.SakSperre.globalStatusStore
 import libs.kafka.*
 import libs.kafka.processor.EnrichMetadataProcessor
 import libs.kafka.processor.Processor
@@ -64,6 +65,7 @@ object Stores {
 
 fun createTopology(kafka: Streams): Topology = topology {
     globalKTable(Tables.utbetalinger)
+    globalStatusStore()
     val pendingUtbetalinger = consume(Tables.pendingUtbetalinger)
     val saker = consume(Tables.saker)
     dpStream(saker, kafka)
@@ -117,6 +119,7 @@ fun Topology.dpStream(
         .leftJoin(Serde.json(), Serde.json(), saker, "dptuple-leftjoin-saker")
         .peek { key, _, saker -> kafkaLog.info("joined with saker on key:$key. Uids: $saker") }
         .includeHeader(FS_KEY) { Fagsystem.DAGPENGER.name }
+        .processor(SakSperre.processor(Fagsystem.DAGPENGER, { it.key }, { it.value.dryrun }))
         .branch(Guard::ifNoMeldeperiode, Guard::replyOk)
         .default {
             this
@@ -165,6 +168,7 @@ fun Topology.aapStream(
         .leftJoin(Serde.json(), Serde.json(), saker, "aaptuple-leftjoin-saker")
         .peek { key, _, saker -> kafkaLog.info("joined with saker on key:$key. Uids: $saker") }
         .includeHeader(FS_KEY) { Fagsystem.AAP.name }
+        .processor(SakSperre.processor(Fagsystem.AAP, { it.key }, { it.value.dryrun }))
         .branch(Guard::ifNoAapUtbetalinger, Guard::replyOkAap)
         .default {
             this.map { sakKey, (req, uids) -> AapDto.splitToDomain(sakKey.sakId, req.key, req.value, uids) }
@@ -207,6 +211,7 @@ fun Topology.tsStream(
         .leftJoin(Serde.json(), Serde.json(), saker, "tstuple-leftjoin-saker")
         .peek { key, _, saker -> kafkaLog.info("joined with saker on key:$key. Uids: $saker") }
         .includeHeader(FS_KEY) { Fagsystem.TILLEGGSSTØNADER.name }
+        .processor(SakSperre.processor(Fagsystem.TILLEGGSSTØNADER, { it.key ?: it.transactionId!! }, { (it.value ?: it.dto)?.dryrun == true }))
         .rekey { tuple, _ -> tuple.key ?: tuple.transactionId!! }
         .branch(Guard::ifNoUtbetalinger, Guard::replyOkTs)
         .default {
@@ -249,6 +254,7 @@ fun Topology.tpStream(
         .leftJoin(Serde.json(), Serde.json(), saker, "tptuple-leftjoin-saker")
         .peek { key, _, saker -> kafkaLog.info("joined with saker on key:$key. Uids: $saker") }
         .includeHeader(FS_KEY) { Fagsystem.TILTAKSPENGER.name }
+        .processor(SakSperre.processor(Fagsystem.TILTAKSPENGER, { it.key }, { it.value.dryrun }))
         .branch(Guard::ifNoPerioder, Guard::replyOkTp)
         .default {
             this.map { sakKey, (req, uids) -> TpDto.splitToDomain(sakKey.sakId, req.key, req.value, uids) }
@@ -288,6 +294,7 @@ fun Topology.historiskStream(
         .leftJoin(Serde.json(), Serde.json(), saker, "historisktuple-leftjoin-saker")
         .peek { key, _, saker -> kafkaLog.info("joined with saker on key:$key. Uids: $saker") }
         .includeHeader(FS_KEY) { Fagsystem.HISTORISK.name }
+        .processor(SakSperre.processor(Fagsystem.HISTORISK, { it.key }, { it.value.dryrun }))
         .map { req, uids -> HistoriskUtbetaling.toDomain(req.key, req.value, uids) }
         .rekey { dto -> dto.originalKey }
         .map { new ->
@@ -323,6 +330,7 @@ fun Topology.valpStream(
         .leftJoin(Serde.json(), Serde.json(), saker, "valptuple-leftjoin-saker")
         .peek { key, _, saker -> kafkaLog.info("joined with saker on key:$key. Uids: $saker") }
         .includeHeader(FS_KEY) { Fagsystem.VALP.name }
+        .processor(SakSperre.processor(Fagsystem.VALP, { it.key }, { it.value.dryrun }))
         .map { req, uids -> ValpUtbetaling.toDomain(req.key, req.value, uids) }
         .rekey { dto -> dto.originalKey }
         .map { new ->
