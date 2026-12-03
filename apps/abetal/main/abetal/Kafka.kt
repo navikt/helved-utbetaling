@@ -65,7 +65,6 @@ object Stores {
 
 fun createTopology(kafka: Streams): Topology = topology {
     globalKTable(Tables.utbetalinger)
-    globalStatusStore()
     val pendingUtbetalinger = consume(Tables.pendingUtbetalinger)
     val saker = consume(Tables.saker)
     dpStream(saker, kafka)
@@ -75,6 +74,8 @@ fun createTopology(kafka: Streams): Topology = topology {
     historiskStream(saker, kafka)
     valpStream(saker, kafka)
     successfulUtbetalingStream(pendingUtbetalinger)
+    // Må legges til sist for å ikke forskyve sub-topology-id-ene (task-id) til eksisterende strømmer
+    globalStatusStore()
 }
 
 @Serializable

@@ -94,10 +94,10 @@ subgraph Topologi
 	aaptuple-leftjoin-saker --> helved.dryrun-historisk.v1
 	dptuple-leftjoin-saker-repartition --> dptuple-leftjoin-saker
 	helved.saker.v1-state-store --> dptuple-leftjoin-saker
-	dptuple-leftjoin-saker --> helved.status.v1
-	dptuple-leftjoin-saker --> helved.dryrun-ts.v1
 	dptuple-leftjoin-saker --> helved.dryrun-aap.v1
 	dptuple-leftjoin-saker --> helved.dryrun-dp.v1
+	dptuple-leftjoin-saker --> helved.status.v1
+	dptuple-leftjoin-saker --> helved.dryrun-ts.v1
 	dptuple-leftjoin-saker --> helved.dryrun-tp.v1
 	dptuple-leftjoin-saker --> helved.dryrun-valp.v1
 	dptuple-leftjoin-saker --> helved.dryrun-historisk.v1
@@ -107,20 +107,20 @@ subgraph Topologi
 	tptuple-leftjoin-saker-repartition --> tptuple-leftjoin-saker
 	helved.saker.v1-state-store --> tptuple-leftjoin-saker
 	tptuple-leftjoin-saker --> helved.status.v1
-	tptuple-leftjoin-saker --> helved.dryrun-tp.v1
-	tptuple-leftjoin-saker --> helved.pending-utbetalinger.v1
 	tptuple-leftjoin-saker --> helved.oppdrag.v1
-	tptuple-leftjoin-saker --> helved.simuleringer.v1
+	tptuple-leftjoin-saker --> helved.pending-utbetalinger.v1
 	tptuple-leftjoin-saker --> helved.dryrun-aap.v1
 	tptuple-leftjoin-saker --> helved.dryrun-dp.v1
 	tptuple-leftjoin-saker --> helved.dryrun-ts.v1
+	tptuple-leftjoin-saker --> helved.dryrun-tp.v1
 	tptuple-leftjoin-saker --> helved.dryrun-valp.v1
 	tptuple-leftjoin-saker --> helved.dryrun-historisk.v1
+	tptuple-leftjoin-saker --> helved.simuleringer.v1
 	tstuple-leftjoin-saker-repartition --> tstuple-leftjoin-saker
 	helved.saker.v1-state-store --> tstuple-leftjoin-saker
-	tstuple-leftjoin-saker --> helved.status.v1
 	tstuple-leftjoin-saker --> helved.dryrun-aap.v1
 	tstuple-leftjoin-saker --> helved.dryrun-dp.v1
+	tstuple-leftjoin-saker --> helved.status.v1
 	tstuple-leftjoin-saker --> helved.dryrun-ts.v1
 	tstuple-leftjoin-saker --> helved.dryrun-tp.v1
 	tstuple-leftjoin-saker --> helved.dryrun-valp.v1
@@ -137,9 +137,9 @@ subgraph Topologi
 	historisktuple-leftjoin-saker --> helved.dryrun-valp.v1
 	historisktuple-leftjoin-saker --> helved.dryrun-historisk.v1
 	historisktuple-leftjoin-saker --> helved.simuleringer.v1
-	historisktuple-leftjoin-saker --> helved.oppdrag.v1
-	historisktuple-leftjoin-saker --> helved.status.v1
 	historisktuple-leftjoin-saker --> helved.pending-utbetalinger.v1
+	historisktuple-leftjoin-saker --> helved.status.v1
+	historisktuple-leftjoin-saker --> helved.oppdrag.v1
 	valptuple-leftjoin-saker-repartition --> valptuple-leftjoin-saker
 	helved.saker.v1-state-store --> valptuple-leftjoin-saker
 	valptuple-leftjoin-saker --> helved.dryrun-aap.v1
