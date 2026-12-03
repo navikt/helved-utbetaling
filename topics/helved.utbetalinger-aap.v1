@@ -20,7 +20,7 @@ spec:
       access: write
     - team: helved
       application: peisschtappern
-      access: read
+      access: readwrite
     - team: helved
       application: simulering
       access: write
