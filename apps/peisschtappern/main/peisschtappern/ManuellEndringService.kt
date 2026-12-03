@@ -4,7 +4,7 @@ import libs.kafka.KafkaProducer
 import libs.kotlinx.KotlinxJson
 import libs.xml.XMLMapper
 import libs.utils.auditLog
-import models.AapDto
+import models.AapUtbetaling
 import models.DpUtbetaling
 import models.Fagsystem
 import models.Status
@@ -31,7 +31,7 @@ class ManuellEndringService(
     private val utbetalingerProducer: KafkaProducer<String, Utbetaling>,
     private val dpProducer: KafkaProducer<String, DpUtbetaling>,
     private val tsProducer: KafkaProducer<String, TsDto>,
-    private val aapProducer: KafkaProducer<String, AapDto>,
+    private val aapProducer: KafkaProducer<String, AapUtbetaling>,
     private val statusProducer: KafkaProducer<String, StatusReply>,
 ) {
     fun addKvitteringManuelt(
@@ -146,7 +146,7 @@ class ManuellEndringService(
         value: String,
         audit: Audit,
     ): Boolean {
-        val aap = KotlinxJson.decodeFromString<AapDto>(value)
+        val aap = KotlinxJson.decodeFromString<AapUtbetaling>(value)
         val result = aapProducer.send(key, aap, auditHeaders(audit, ManuellEndringType.REKJOR))
         if(result.isSuccess) {
             auditLog.info("$audit -> rekjør AAP manuelt -> key:${key} topic:${result.topic} partition:${result.partition} offset:${result.offset}")
