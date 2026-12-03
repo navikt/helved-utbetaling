@@ -308,6 +308,12 @@ fun api(manuellEndringService: ManuellEndringService, jdbcCtx: CoroutineDatasour
                         Audit.from(req, request.reason)
                     )
 
+                    is Channel.Aap, Channel.AapIntern -> manuellEndringService.rekjørAap(
+                        message.key,
+                        value,
+                        Audit.from(req, request.reason)
+                    )
+
                     else -> error("Støtter ikke innsending av melding for topic ${channel.topic.name}")
                 }
 

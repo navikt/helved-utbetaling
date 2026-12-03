@@ -68,6 +68,7 @@ fun peisschtappern(
     val utbetalingProducer = kafka.createProducer(config.kafka, Topic("helved.utbetalinger.v1", json<Utbetaling>()))
     val dpProducer = kafka.createProducer(config.kafka, Topic("helved.utbetalinger-dp.v1", json<DpUtbetaling>()))
     val tsProducer = kafka.createProducer(config.kafka, Topic("helved.utbetalinger-ts.v1", json<TsDto>()))
+    val aapProducer = kafka.createProducer(config.kafka, Topic("helved.utbetalinger-aap.v1", json<AapDto>()))
     val statusProducer = kafka.createProducer(config.kafka, Topic("helved.status.v1", json<StatusReply>()))
 
     val manuellEndringService = ManuellEndringService(
@@ -75,6 +76,7 @@ fun peisschtappern(
         utbetalingerProducer = utbetalingProducer,
         dpProducer = dpProducer,
         tsProducer = tsProducer,
+        aapProducer = aapProducer,
         statusProducer = statusProducer
     )
 
