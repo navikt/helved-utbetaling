@@ -75,6 +75,14 @@ data class UtbetalingDao(
         }
 
         /**
+         * En sak regnes som migrert dersom minst én utbetaling (inkl. historikk) for samme fagsystem er migrert.
+         */
+        suspend fun isMigrated(sakId: SakId, stønad: Stønadstype): Boolean =
+            find(sakId, history = true).any {
+                it.migrated_at != null && it.stønad.asFagsystemStr() == stønad.asFagsystemStr()
+            }
+
+        /**
          * Markerer alle rader (inkl. historikk) for en utbetaling som migrert.
          * En migrert utbetaling skal ikke lenger kunne endres via REST-APIet.
          * Låser radene, så samtidige kall venter.

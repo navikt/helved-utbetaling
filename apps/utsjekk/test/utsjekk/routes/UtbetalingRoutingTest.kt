@@ -1045,6 +1045,70 @@ class UtbetalingRoutingTest {
     }
 
     @Test
+    fun `cannot create Utbetaling on migrated sak`() = runTest(TestRuntime.context) {
+        val utbetaling = UtbetalingApi.aap(
+            vedtakstidspunkt = 1.feb,
+            periodeType = PeriodeType.MND,
+            perioder = listOf(UtbetalingsperiodeApi(1.feb, 29.feb, 24_000u)),
+        )
+
+        val uid = UUID.randomUUID()
+        httpClient.post("/utbetalinger/$uid") {
+            bearerAuth(TestRuntime.azure.generateToken())
+            contentType(ContentType.Application.Json)
+            setBody(utbetaling)
+        }.also {
+            assertEquals(HttpStatusCode.Created, it.status)
+        }
+
+        transaction {
+            UtbetalingDao.markMigrated(UtbetalingId(uid))
+        }
+
+        val res = httpClient.post("/utbetalinger/${UUID.randomUUID()}") {
+            bearerAuth(TestRuntime.azure.generateToken())
+            contentType(ContentType.Application.Json)
+            setBody(utbetaling.copy(perioder = listOf(UtbetalingsperiodeApi(1.mar, 31.mar, 24_000u))))
+        }
+
+        assertEquals(HttpStatusCode.Locked, res.status)
+        val error = res.body<ApiError>()
+        assertEquals("Saken er migrert til kafka, og kan kun endres derfra", error.msg)
+    }
+
+    @Test
+    fun `cannot recreate migrated and deleted Utbetaling`() = runTest(TestRuntime.context) {
+        val utbetaling = UtbetalingApi.aap(
+            vedtakstidspunkt = 1.feb,
+            periodeType = PeriodeType.MND,
+            perioder = listOf(UtbetalingsperiodeApi(1.feb, 29.feb, 24_000u)),
+        )
+
+        val uid = UUID.randomUUID()
+        httpClient.post("/utbetalinger/$uid") {
+            bearerAuth(TestRuntime.azure.generateToken())
+            contentType(ContentType.Application.Json)
+            setBody(utbetaling)
+        }.also {
+            assertEquals(HttpStatusCode.Created, it.status)
+        }
+
+        transaction {
+            val dao = UtbetalingDao.findOrNull(UtbetalingId(uid))!!
+            dao.delete(UtbetalingId(uid))
+            UtbetalingDao.markMigrated(UtbetalingId(uid))
+        }
+
+        val res = httpClient.post("/utbetalinger/$uid") {
+            bearerAuth(TestRuntime.azure.generateToken())
+            contentType(ContentType.Application.Json)
+            setBody(utbetaling)
+        }
+
+        assertEquals(HttpStatusCode.Locked, res.status)
+    }
+
+    @Test
     fun `can delete with new behandling vedtakstidspunkt beslutter saksbehandler`() = runTest(TestRuntime.context) {
         val utbetaling = UtbetalingApi.dagpenger(
             vedtakstidspunkt = 1.feb,

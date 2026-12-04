@@ -33,6 +33,8 @@ class UtbetalingService(
                     return@withContext Err(DatabaseError.Conflict)
                 }
 
+                transaction { validerAtSakIkkeErMigrert(utbetaling.sakId, utbetaling.stønad) }
+
                 val erFørsteUtbetalingPåSak = utbetaling.erFørsteUtbetaling ?: transaction {
                     UtbetalingDao.find(utbetaling.sakId, history = true)
                         .map { it.stønad.asFagsystemStr() }
@@ -199,6 +201,12 @@ class UtbetalingService(
             transaction {
                 UtbetalingDao.findOrNull(uid, history = true)?.data
             }
+        }
+    }
+
+    private suspend fun validerAtSakIkkeErMigrert(sakId: SakId, stønad: Stønadstype) {
+        if (UtbetalingDao.isMigrated(sakId, stønad)) {
+            locked("Saken er migrert til kafka, og kan kun endres derfra")
         }
     }
 }
