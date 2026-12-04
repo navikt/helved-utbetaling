@@ -6,13 +6,11 @@ import io.ktor.server.response.respond
 import io.ktor.server.routing.*
 import io.ktor.server.util.getOrFail
 import kotlinx.coroutines.withContext
-import libs.jdbc.concurrency.transaction
 import libs.jdbc.concurrency.withLock
 import libs.utils.appLog
 import models.ApiError
 import models.DocumentedErrors
 import models.badRequest
-import models.kontrakter.Fagsystem
 import models.notFound
 import utsjekk.*
 import utsjekk.iverksetting.*
@@ -35,15 +33,6 @@ fun Route.iverksetting(
             val request = call.receive<MigrationRequest>()
             val utbetalinger = migrator.mapUtbetalinger(fagsystem, request)
             call.respond(HttpStatusCode.OK, utbetalinger)
-        }
-
-        // Midlertidig: sjekk om en sak er fullstendig migrert for TP
-        get("/v2/{sakId}/migrated") {
-            val sakId = call.parameters.getOrFail<String>("sakId").let(::SakId)
-            val migrated = withContext(service.jdbcCtx) {
-                transaction { IverksettingDao.allMigrated(sakId, Fagsystem.TILTAKSPENGER) }
-            }
-            call.respond(HttpStatusCode.OK, migrated)
         }
 
         post("/v2") {
