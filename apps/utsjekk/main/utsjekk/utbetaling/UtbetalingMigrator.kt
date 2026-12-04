@@ -8,6 +8,7 @@ import kotlinx.serialization.UseSerializers
 import libs.jdbc.concurrency.CoroutineDatasource
 import libs.jdbc.concurrency.transaction
 import libs.kafka.KafkaProducer
+import libs.utils.appLog
 import models.*
 import models.BehandlingId
 import models.Navident
@@ -42,15 +43,22 @@ class UtbetalingMigrator(
     private val jdbcCtx: CoroutineDatasource,
 ) {
 
+    /**
+     * Idempotent: a sak is migrated at most once. Mark and send happen in one transaction,
+     * so a failed send rolls back the mark and the request can be retried.
+     */
     suspend fun transfer(uid: UtbetalingId, request: MigrationRequest) {
         withContext(jdbcCtx) {
             transaction {
                 val dao = UtbetalingDao.findOrNull(uid, history = true) ?: notFound("Utbetaling $uid")
                 val lastAvvent = lastAvventOnSak(utsjekk.utbetaling.SakId(dao.data.sakId.id))
                 val utbet = utbetaling(uid, request, dao.data, lastAvvent, opphørt = dao.deleted_at != null)
+                if (!UtbetalingDao.markMigrated(uid)) {
+                    appLog.info("utbetaling $uid er allerede migrert")
+                    return@transaction
+                }
                 val key = utbet.uid.id.toString()
                 utbetalingProducer.send(key, utbet, mapOf("migrated" to request.toString()))
-                UtbetalingDao.markMigrated(uid)
             }
         }
     }
@@ -77,9 +85,12 @@ class UtbetalingMigrator(
                     val (uid, dao) = daos[index]
                     val migrationReq = MigrationRequest(id = item.id)
                     val utbet = utbetaling(uid, migrationReq, dao.data, lastAvvent, opphørt = dao.deleted_at != null)
+                    if (!UtbetalingDao.markMigrated(uid)) {
+                        appLog.info("utbetaling $uid er allerede migrert")
+                        continue
+                    }
                     val key = utbet.uid.id.toString()
                     utbetalingProducer.send(key, utbet, mapOf("migrated" to request.toString()))
-                    UtbetalingDao.markMigrated(uid)
                 }
             }
         }

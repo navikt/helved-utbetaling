@@ -77,21 +77,21 @@ data class UtbetalingDao(
         /**
          * Markerer alle rader (inkl. historikk) for en utbetaling som migrert.
          * En migrert utbetaling skal ikke lenger kunne endres via REST-APIet.
+         * Låser radene, så samtidige kall venter.
+         * @return false om utbetalingen allerede er migrert
          */
-        suspend fun markMigrated(id: UtbetalingId): Result<Unit, DatabaseError> {
+        suspend fun markMigrated(id: UtbetalingId): Boolean {
             val sql = """
                 UPDATE $table
                 SET migrated_at = ?
                 WHERE utbetaling_id = ?
+                  AND migrated_at IS NULL
             """.trimIndent()
 
-            return tryResult {
-                update(sql) { stmt -> 
-                    stmt.setTimestamp(1, Timestamp.valueOf(LocalDateTime.now()))
-                    stmt.setObject(2, id.id)
-                }
-            }.map { Unit }
-                .mapErr { DatabaseError.Unknown }
+            return update(sql) { stmt ->
+                stmt.setTimestamp(1, Timestamp.valueOf(LocalDateTime.now()))
+                stmt.setObject(2, id.id)
+            } > 0
         }
     }
 

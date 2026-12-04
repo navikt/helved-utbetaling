@@ -323,4 +323,82 @@ class UtbetalingMigratorTest {
 
         assertEquals(HttpStatusCode.BadRequest, res.status)
     }
+
+    @Test
+    fun `migrating same uid twice only sends once`() = runTest(TestRuntime.context) {
+        val uid = UUID.randomUUID()
+        val data = Utbetaling.aap(
+            vedtakstidspunkt = 1.mar,
+            satstype = Satstype.ENGANGS,
+            perioder = listOf(Utbetalingsperiode.dagpenger(4.feb, 4.feb, 500u)),
+        )
+        val newUid = models.UtbetalingId(UUID.randomUUID())
+
+        transaction {
+            UtbetalingDao(data, Status.OK).insert(UtbetalingId(uid))
+        }
+
+        repeat(2) {
+            val res = httpClient.post("/utbetalinger/$uid/migrate") {
+                bearerAuth(TestRuntime.azure.generateToken())
+                contentType(ContentType.Application.Json)
+                setBody(MigrationRequest(newUid.id))
+            }
+            assertEquals(HttpStatusCode.OK, res.status)
+        }
+
+        val producer = TestRuntime.kafka.getProducer(Topics.utbetaling)
+        assertEquals(1, producer.history().count { (key, _) -> key == newUid.toString() })
+    }
+
+    @Test
+    fun `batch migrate only sends items not already migrated`() = runTest(TestRuntime.context) {
+        val sakId = SakId("sak-batch-${UUID.randomUUID()}")
+        val uid1 = UUID.randomUUID()
+        val uid2 = UUID.randomUUID()
+
+        val data1 = Utbetaling.aap(
+            vedtakstidspunkt = 1.mar,
+            sakId = sakId,
+            satstype = Satstype.ENGANGS,
+            perioder = listOf(Utbetalingsperiode.dagpenger(4.feb, 4.feb, 500u)),
+        )
+        val data2 = Utbetaling.aap(
+            vedtakstidspunkt = 1.mar,
+            sakId = sakId,
+            satstype = Satstype.ENGANGS,
+            perioder = listOf(Utbetalingsperiode.dagpenger(5.feb, 5.feb, 600u)),
+        )
+
+        transaction {
+            UtbetalingDao(data1, Status.OK).insert(UtbetalingId(uid1))
+            UtbetalingDao(data2, Status.OK).insert(UtbetalingId(uid2))
+        }
+
+        val newUid1 = models.UtbetalingId(UUID.randomUUID())
+        val newUid2 = models.UtbetalingId(UUID.randomUUID())
+
+        val first = httpClient.post("/utbetalinger/$uid1/migrate") {
+            bearerAuth(TestRuntime.azure.generateToken())
+            contentType(ContentType.Application.Json)
+            setBody(MigrationRequest(newUid1.id))
+        }
+        assertEquals(HttpStatusCode.OK, first.status)
+
+        repeat(2) {
+            val res = httpClient.post("/utbetalinger/migrate") {
+                bearerAuth(TestRuntime.azure.generateToken())
+                contentType(ContentType.Application.Json)
+                setBody(MigrationBatchRequest(listOf(
+                    MigrationBatchItem(uid1, newUid1.id),
+                    MigrationBatchItem(uid2, newUid2.id),
+                )))
+            }
+            assertEquals(HttpStatusCode.OK, res.status)
+        }
+
+        val history = TestRuntime.kafka.getProducer(Topics.utbetaling).history()
+        assertEquals(1, history.count { (key, _) -> key == newUid1.toString() })
+        assertEquals(1, history.count { (key, _) -> key == newUid2.toString() })
+    }
 }
