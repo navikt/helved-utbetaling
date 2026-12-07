@@ -22,7 +22,7 @@ dependencies {
     implementation(project(":libs:tracing"))
     implementation(project(":libs:utils"))
     implementation("no.nav.helved:xml:3.1.252")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 
     implementation("org.http4k:http4k-core:$http4kVersion")
     implementation("org.http4k:http4k-format-kotlinx-serialization:$http4kVersion")
