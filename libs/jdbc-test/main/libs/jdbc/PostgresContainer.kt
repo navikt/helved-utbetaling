@@ -97,7 +97,7 @@ class PostgresContainer(
             database = forkDbName,
             username = container.username,
             password = container.password,
-            migrations = migrationDirs.ifEmpty { listOf(File("main/migrations")) },
+            migrations = migrationDirs,
         )
     }
 
@@ -154,7 +154,7 @@ class PostgresContainer(
                         database = templateName,
                         username = container.username,
                         password = container.password,
-                        migrations = migrationDirs.ifEmpty { listOf(File("main/migrations")) },
+                        migrations = migrationDirs,
                     )
                     migrate?.invoke(templateConfig)
                     // Defensive: in case the migrate callback didn't close

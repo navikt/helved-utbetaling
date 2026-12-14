@@ -23,34 +23,28 @@ jobs:
       matrix:
         include:
           - app: abetal
-            dockerfile: apps/abetal/Dockerfile
+            jvm_options: --enable-native-access=ALL-UNNAMED -XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=60.0 -XX:ActiveProcessorCount=1 -XX:+UseStringDeduplication -XX:+HeapDumpOnOutOfMemoryError -XX:+ExitOnOutOfMemoryError -XX:HeapDumpPath=/tmp
             resources: apps/abetal/prod.yml,apps/abetal/alert.yml
           - app: branntaarn
-            dockerfile: apps/branntaarn/Dockerfile
             resources: apps/branntaarn/prod.yml,apps/branntaarn/alert.yml
           - app: peisschtappern
-            dockerfile: Dockerfile
             resources: apps/peisschtappern/prod.yml,apps/peisschtappern/alert.yml
           - app: simulering
-            dockerfile: apps/simulering/Dockerfile
+            jvm_options: --enable-native-access=ALL-UNNAMED -XX:MaxRAMPercentage=60.0 -XX:ActiveProcessorCount=1
             resources: apps/simulering/prod.yml,apps/simulering/alert.yml
           - app: smokesignal
-            dockerfile: Dockerfile
             resources: apps/smokesignal/prod.yml,apps/smokesignal/alert.yml
           - app: speiderhytta
-            dockerfile: Dockerfile
             resources: apps/speiderhytta/slo-configmap.yml,apps/speiderhytta/prod.yml,apps/speiderhytta/alert.yml
           - app: statistikkern
-            dockerfile: Dockerfile
             resources: apps/statistikkern/prod.yml,apps/statistikkern/alerts.yml
           - app: urskog
-            dockerfile: apps/urskog/Dockerfile
+            jvm_options: --enable-native-access=ALL-UNNAMED -XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=60.0 -XX:ActiveProcessorCount=1 -XX:+UseStringDeduplication -XX:+HeapDumpOnOutOfMemoryError -XX:+ExitOnOutOfMemoryError -XX:HeapDumpPath=/tmp
             resources: apps/urskog/prod.yml,apps/urskog/alert.yml
           - app: utsjekk
-            dockerfile: apps/utsjekk/Dockerfile
+            jvm_options: --enable-native-access=ALL-UNNAMED -XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=60.0 -XX:ActiveProcessorCount=1 -XX:+UseStringDeduplication -XX:+HeapDumpOnOutOfMemoryError -XX:+ExitOnOutOfMemoryError -XX:HeapDumpPath=/tmp
             resources: apps/utsjekk/prod.yml,apps/utsjekk/alert.yml
           - app: vedskiva
-            dockerfile: Dockerfile
             resources: apps/vedskiva/prod.yml,apps/vedskiva/alert.yml
     steps:
       - uses: actions/checkout@v7.0.1
@@ -74,7 +68,10 @@ jobs:
           project_id: ${{ vars.NAIS_MANAGEMENT_PROJECT_ID }}
           image_suffix: ${{ matrix.app }}
           tag: ${{ github.sha }}-${{ github.run_id }}
-          dockerfile: ${{ matrix.dockerfile }}
+          dockerfile: Dockerfile
+          build_args: |
+            APP=${{ matrix.app }}
+            ${{ matrix.jvm_options && format('JVM_OPTIONS={0}', matrix.jvm_options) || '' }}
           salsa: true
           cache_to: ""
 

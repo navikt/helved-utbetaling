@@ -16,6 +16,7 @@ on:
       - 'libs/utils/**'
       - '.github/workflows/utsjekk.yml'
       - 'build.gradle.kts'
+      - 'buildSrc/**'
       - 'dependency-platform/**'
       - 'Dockerfile'
       - 'models/**'
@@ -77,7 +78,10 @@ jobs:
           project_id: ${{ vars.NAIS_MANAGEMENT_PROJECT_ID }}
           image_suffix: ${{ github.workflow }}
           tag: ${{ github.sha }}
-          dockerfile: ./apps/utsjekk/Dockerfile
+          dockerfile: Dockerfile
+          build_args: |
+            APP=${{ github.workflow }}
+            JVM_OPTIONS=--enable-native-access=ALL-UNNAMED -XX:+UseZGC -XX:+ZGenerational -XX:MaxRAMPercentage=60.0 -XX:ActiveProcessorCount=1 -XX:+UseStringDeduplication -XX:+HeapDumpOnOutOfMemoryError -XX:+ExitOnOutOfMemoryError -XX:HeapDumpPath=/tmp
           salsa: true
           # Skip buildx cache export. With our split-jar Dockerfile every COPY
           # either always changes (app.jar) or is content-addressed and pulled

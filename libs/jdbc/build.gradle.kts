@@ -1,5 +1,6 @@
 dependencies {
     implementation(project(":libs:utils"))
+    implementation("io.github.classgraph:classgraph:4.8.201")
 
     api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     api("org.postgresql:postgresql:42.7.15")

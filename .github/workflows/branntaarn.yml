@@ -16,7 +16,8 @@ on:
       - '.github/workflows/branntaarn.yml'
       - 'build.gradle.kts'
       - 'dependency-platform/**'
-      - 'apps/branntaarn/Dockerfile'
+      - 'Dockerfile'
+      - 'buildSrc/**'
 
 jobs:
   test:
@@ -71,7 +72,8 @@ jobs:
           project_id: ${{ vars.NAIS_MANAGEMENT_PROJECT_ID }}
           image_suffix: ${{ github.workflow }}
           tag: ${{ github.sha }}
-          dockerfile: 'apps/branntaarn/Dockerfile'
+          dockerfile: Dockerfile
+          build_args: APP=${{ github.workflow }}
           salsa: true
           # Skip buildx cache export. With our split-jar Dockerfile every COPY
           # either always changes (app.jar) or is content-addressed and pulled

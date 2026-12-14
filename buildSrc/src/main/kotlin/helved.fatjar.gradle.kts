@@ -38,7 +38,7 @@ plugins.withId("com.gradleup.shadow") {
     //
     // Classification rule: anything under our own packages (utsjekk/, abetal/,
     // urskog/ etc., plus libs/ and models/) plus app resources (logback.xml,
-    // migrations.sql, V*__*.sql, META-INF/<module>.kotlin_module) goes in
+    // migrations.sql, migrations/, V*__*.sql, META-INF/<module>.kotlin_module) goes in
     // app.jar. Everything else goes in deps.jar.
     val shadowJar = tasks.named<ShadowJar>("shadowJar")
     val splitFatJar = tasks.register<SplitFatJarTask>("splitFatJar") {
@@ -50,7 +50,10 @@ plugins.withId("com.gradleup.shadow") {
         outDir.set(layout.buildDirectory.dir("split-jars"))
     }
 
-    // Hook into buildFatJar so the split runs as part of CI's package step.
+    tasks.named("assemble") {
+        dependsOn(splitFatJar)
+    }
+    // Keep direct buildFatJar invocations compatible with CI's package step.
     tasks.matching { it.name == "buildFatJar" }.configureEach {
         finalizedBy(splitFatJar)
     }

@@ -1,14 +1,12 @@
 package libs.jdbc
 
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
+import io.github.classgraph.ClassGraph
 import libs.jdbc.concurrency.connection
 import libs.jdbc.concurrency.transaction
 import libs.utils.Resource
 import libs.utils.Log
 import libs.utils.jdbcLog
 import java.io.File
-import java.nio.charset.Charset
 import java.security.MessageDigest
 import java.sql.ResultSet
 import java.time.LocalDateTime
@@ -17,14 +15,16 @@ import java.time.LocalDateTime
 /**
  * A database migration tool.
  *
- * @constructor will execute the '/migrations.sql' script on the datasource found on the coroutine context.
- *
- * @param locations is the classpath-location of the migration scripts.
+ * Reads scripts from `migrations/` on the classpath by default, including inside JARs.
+ * Pass a classpath prefix or filesystem directories to override discovery.
  */
-class Migrator(locations: List<File>) {
+class Migrator private constructor(private val scripts: Array<MigrationScript>) {
+    constructor(classpath: String = "migrations") : this(classpathScripts(classpath).toTypedArray())
+    constructor(locations: List<File>) : this(
+        if (locations.isEmpty()) classpathScripts("migrations").toTypedArray()
+        else locations.flatMap { it.getSqlFiles() }.map { MigrationScript(it.name, it.readBytes()) }.toTypedArray()
+    )
     constructor(location: File) : this(listOf(location))
-
-    private var files = locations.flatMap { it.getSqlFiles() }
 
     /**
      * Execute all the migrations scripts.
@@ -41,7 +41,9 @@ class Migrator(locations: List<File>) {
         executeSql(Resource.read("/migrations.sql"))
 
         val migrations = Migration.all().sortedBy { it.version }
-        val candidates = files.map(MigrationWithFile::from).sortedBy { it.migration.version }
+        val candidates = scripts.map(MigrationWithScript::from).sortedBy { it.migration.version }
+        val duplicates = candidates.groupBy { it.migration.version }.filterValues { it.size > 1 }
+        check(duplicates.isEmpty()) { "Duplicate migration versions: ${duplicates.keys.sorted().joinToString()}" }
 
         // Fast-path: DB is already at HEAD with matching checksums.
         // Skips the per-call validation/log noise so test forks that clone
@@ -89,37 +91,37 @@ class Migrator(locations: List<File>) {
             .forEach { (candidate, migration) ->
                 try {
                     transaction {
-                        migrate(candidate.file)
+                        migrate(candidate.script)
 
                         when (migration) {
                             null -> Migration.update(candidate.migration.copy(success = true))
                             else -> Migration.update(migration.copy(success = true, checksum = candidate.migration.checksum))
                         }
 
-                        Log.info("Migration [DONE] ${candidate.file.name}", jdbcLog)
+                        Log.info("Migration [DONE] ${candidate.script.name}", jdbcLog)
                     }
                 } catch (e: Exception) {
-                    Log.error("Migration [FAIL] ${candidate.file.name}", e, jdbcLog)
+                    Log.error("Migration [FAIL] ${candidate.script.name}", e, jdbcLog)
                 }
             }
     }
 
-    private fun validateChecksum(migration: Migration?, candidate: MigrationWithFile) {
+    private fun validateChecksum(migration: Migration?, candidate: MigrationWithScript) {
         migration?.let {
             if (!migration.success) {
                 return
             }
 
             if (migration.checksum != candidate.migration.checksum) {
-                Log.info("${candidate.file.name}, checksum: ${candidate.migration.checksum} != previously migrated ${migration.checksum}", jdbcLog)
-                error("Checksum differs from existing migration: ${candidate.file.name}")
+                Log.info("${candidate.script.name}, checksum: ${candidate.migration.checksum} != previously migrated ${migration.checksum}", jdbcLog)
+                error("Checksum differs from existing migration: ${candidate.script.name}")
             }
         }
     }
 
-    private suspend fun migrate(file: File) {
+    private suspend fun migrate(script: MigrationScript) {
         transaction {
-            val sql = file.readText(Charset.forName("UTF-8"))
+            val sql = script.bytes.toString(Charsets.UTF_8)
             coroutineContext.connection.prepareStatement(sql).execute()
             Log.debug(sql, jdbcLog)
         }
@@ -135,7 +137,7 @@ class Migrator(locations: List<File>) {
      * to verify-and-fail). Cheap pre-flight to short-circuit `migrate()`
      * when the DB is fresh from a template.
      */
-    private fun atHead(applied: List<Migration>, candidates: List<MigrationWithFile>): Boolean {
+    private fun atHead(applied: List<Migration>, candidates: List<MigrationWithScript>): Boolean {
         if (applied.size != candidates.size) return false
         val byVersion = applied.associateBy { it.version }
         return candidates.all { (candidate, _) ->
@@ -151,13 +153,26 @@ class Migrator(locations: List<File>) {
         }
 }
 
+private fun classpathScripts(classpath: String): List<MigrationScript> {
+    val prefix = classpath.trim('/')
+    require(prefix.isNotBlank()) { "Migration classpath prefix must not be empty" }
+    return ClassGraph().acceptPaths(prefix).scan(2).use { scan ->
+        scan.getResourcesWithExtension("sql")
+            .filter { it.path.substringBeforeLast('/') == prefix }
+            .map { MigrationScript(it.path.substringAfterLast('/'), it.load()) }
+            .also { check(it.isNotEmpty()) { "No migration scripts found on classpath: $prefix" } }
+    }
+}
+
 private fun File.getSqlFiles(): List<File> = listFiles()
     ?.let { files -> files.filter { it.extension == "sql" } }
     ?: error("Specified location is not a directory: $absolutePath")
 
-internal data class MigrationWithFile(val migration: Migration, val file: File) {
+internal class MigrationScript(val name: String, val bytes: ByteArray)
+
+internal data class MigrationWithScript(val migration: Migration, val script: MigrationScript) {
     companion object {
-        fun from(file: File) = MigrationWithFile(Migration.from(file), file)
+        fun from(script: MigrationScript) = MigrationWithScript(Migration.from(script), script)
     }
 }
 
@@ -169,10 +184,10 @@ internal data class Migration(
     val success: Boolean,
 ) {
     companion object {
-        fun from(file: File) = Migration(
-            version = version(file.name),
-            filename = file.name,
-            checksum = checksum(file),
+        fun from(script: MigrationScript) = Migration(
+            version = version(script.name),
+            filename = script.name,
+            checksum = checksum(script.bytes),
             created_at = LocalDateTime.now(),
             success = false,
         )
@@ -231,16 +246,9 @@ private fun version(name: String): Int {
         ?: error("Version must be included in sql-filename: $name")
 }
 
-private fun checksum(file: File): String {
+private fun checksum(bytes: ByteArray): String {
     val md = MessageDigest.getInstance("MD5")
-    val buffer = ByteArray(1024)
-    val input = file.inputStream()
-    while (true) {
-        when (val read = input.read(buffer)) {
-            -1 -> break
-            else -> md.update(buffer, 0, read)
-        }
-    }
+    md.update(bytes)
     return buildString {
         md.digest().forEach {
             append(String.format("%02x", it))

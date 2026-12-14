@@ -15,6 +15,10 @@ subprojects {
     }
 
     tasks {
+        named<ProcessResources>("processResources") {
+            from("migrations") { into("migrations") }
+        }
+
         withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
             compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_27
             compilerOptions.allWarningsAsErrors.set(true)
@@ -54,7 +58,7 @@ subprojects {
         sourceSets {
             main {
                 kotlin.srcDir("main")
-                resources.srcDirs("main", "migrations")
+                resources.srcDir("main")
             }
             test {
                 kotlin.srcDir("test")

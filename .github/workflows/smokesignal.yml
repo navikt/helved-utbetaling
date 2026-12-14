@@ -16,6 +16,7 @@ on:
       - 'libs/utils/**'
       - '.github/workflows/smokesignal.yml'
       - 'build.gradle.kts'
+      - 'buildSrc/**'
       - 'dependency-platform/**'
       - 'Dockerfile'
 
@@ -73,6 +74,7 @@ jobs:
           image_suffix: ${{ github.workflow }}
           tag: ${{ github.sha }}
           dockerfile: Dockerfile
+          build_args: APP=${{ github.workflow }}
           salsa: true
           # Skip buildx cache export. With our split-jar Dockerfile every COPY
           # either always changes (app.jar) or is content-addressed and pulled

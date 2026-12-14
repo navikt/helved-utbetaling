@@ -10,11 +10,95 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.File
+import java.net.URLClassLoader
+import java.nio.file.Path
+import java.util.jar.JarEntry
+import java.util.jar.JarOutputStream
+import org.junit.jupiter.api.io.TempDir
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class MigrationTest {
     private val ctx = CoroutineDatasource(Jdbc.initialize(h2))
+
+    @TempDir
+    lateinit var temp: Path
+
+    @Test
+    fun `discover default classpath migrations`() = runTest(ctx) {
+        Migrator().migrate()
+        assertEquals(listOf("V1__classpath.sql"), Migration.all().map { it.filename })
+        assertTrue(Migration.all().all { it.success })
+    }
+
+    @Test
+    fun `classpath and filesystem migrations have identical checksums`() = runTest(ctx) {
+        Migrator(File("test/migrations/valid")).migrate()
+        val applied = Migration.all()
+        Migrator(classpath = "migrations/valid").migrate()
+        assertEquals(applied, Migration.all())
+    }
+
+    @Test
+    fun `classpath preserves utf8 migration filenames and checksums`() = runTest(ctx) {
+        Migrator(File("test/migrations/utf8")).migrate()
+        val applied = Migration.all()
+        Migrator(classpath = "migrations/utf8").migrate()
+        assertEquals(applied, Migration.all())
+    }
+
+    @Test
+    fun `empty filesystem override selects classpath migrations`() = runTest(ctx) {
+        Migrator(emptyList()).migrate()
+        assertEquals(listOf("V1__classpath.sql"), Migration.all().map { it.filename })
+    }
+
+    @Test
+    fun `missing classpath migrations fail clearly`() {
+        val err = assertThrows<IllegalStateException> { Migrator(classpath = "missing-migrations") }
+        assertEquals("No migration scripts found on classpath: missing-migrations", err.message)
+    }
+
+    @Test
+    fun `discover migrations in jar without directory entries`() = runTest(ctx) {
+        withMigrationJar(mapOf("custom/V1__jar.sql" to "CREATE TABLE test_table (id INT);")) {
+            Migrator(classpath = "/custom/").migrate()
+            assertEquals(listOf("V1__jar.sql"), Migration.all().map { it.filename })
+            assertTrue(Migration.all().all { it.success })
+        }
+    }
+
+    @Test
+    fun `duplicate migration versions are rejected`() = runTest(ctx) {
+        withMigrationJar(mapOf(
+            "duplicates/V1__first.sql" to "SELECT 1;",
+            "duplicates/V1__second.sql" to "SELECT 2;"
+        )) {
+            val err = assertThrows<IllegalStateException> { Migrator(classpath = "duplicates").migrate() }
+            assertEquals("Duplicate migration versions: 1", err.message)
+        }
+    }
+
+    private suspend fun withMigrationJar(scripts: Map<String, String>, block: suspend () -> Unit) {
+        val jar = temp.resolve("migrations.jar").toFile()
+        JarOutputStream(jar.outputStream()).use { out ->
+            scripts.forEach { (name, sql) ->
+                out.putNextEntry(JarEntry(name))
+                out.write(sql.toByteArray(Charsets.UTF_8))
+                out.closeEntry()
+            }
+        }
+        val thread = Thread.currentThread()
+        val previous = thread.contextClassLoader
+        URLClassLoader(arrayOf(jar.toURI().toURL()), previous).use { loader ->
+            thread.contextClassLoader = loader
+            try {
+                block()
+            } finally {
+                thread.contextClassLoader = previous
+            }
+        }
+    }
 
     @AfterEach
     fun cleanup() {

@@ -71,7 +71,8 @@ data class JdbcConfig(
     val password: String = env("DB_PASSWORD"),
     val url: String = "jdbc:postgresql://$host:$port/$database",
     val driver: String = "org.postgresql.Driver",
-    val migrations: List<File> = listOf(File("main/migrations"))
+    // Empty selects classpath migrations; non-empty overrides with filesystem directories.
+    val migrations: List<File> = emptyList()
 )
 
 fun <T> ResultSet.map(block: (ResultSet) -> T): List<T> =

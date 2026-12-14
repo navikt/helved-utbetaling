@@ -46,7 +46,6 @@ import utsjekk.routes.iverksetting
 import utsjekk.routing.utbetalinger
 import utsjekk.utbetaling.UtbetalingMigrator
 import utsjekk.utbetaling.UtbetalingService
-import java.io.File
 import java.util.*
 
 fun main() {
@@ -120,7 +119,7 @@ fun Application.utsjekk(
 
     runBlocking {
         withContext(jdbcCtx) {
-            Migrator(File("migrations")).migrate()
+            Migrator().migrate()
         }
     }
 

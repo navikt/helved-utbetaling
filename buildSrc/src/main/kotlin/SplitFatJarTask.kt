@@ -107,6 +107,7 @@ abstract class SplitFatJarTask : DefaultTask() {
                         val isApp = first in appPackages ||
                             name == "logback.xml" ||
                             name == "migrations.sql" ||
+                            name.startsWith("migrations/") ||
                             migrationRegex.matches(name) ||
                             (name.startsWith("META-INF/") && name.endsWith(".kotlin_module"))
                         val target: ZipOutputStream = if (isApp) appOut else depsOut

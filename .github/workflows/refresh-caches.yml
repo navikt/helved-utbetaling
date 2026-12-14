@@ -22,6 +22,7 @@ on:
     branches: [main]
     paths:
       - '**/build.gradle.kts'
+      - 'buildSrc/**'
       - 'gradle.properties'
       - 'gradle/wrapper/**'
       - '.github/workflows/refresh-caches.yml'
