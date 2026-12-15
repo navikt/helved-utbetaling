@@ -1,6 +1,6 @@
 plugins {
-    kotlin("jvm") version "2.4.21"
-    kotlin("plugin.serialization") version "2.4.21" apply false
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0" apply false
     id("io.ktor.plugin") version "3.6.1" apply false
 }
 
@@ -16,7 +16,7 @@ subprojects {
 
     tasks {
         withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-            compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_25
+            compilerOptions.jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_27
             compilerOptions.allWarningsAsErrors.set(true)
         }
 
@@ -72,7 +72,7 @@ allprojects {
 
     plugins.withId("org.jetbrains.kotlin.jvm") {
         kotlin {
-            jvmToolchain(25)
+            jvmToolchain(27)
             compilerOptions {
                 extraWarnings.set(true)
             }

@@ -220,7 +220,7 @@ value class PeriodeId(private val id: String) {
     constructor() : this(UUID.randomUUID().toString())
 
     init {
-        toString() // verifiser at encoding blir under 30 tegn
+        require(toString().length <= 30) { "gammelt format av periodeid er over 30 tegn." }
     }
 
     companion object {
@@ -250,13 +250,9 @@ value class PeriodeId(private val id: String) {
                 putLong(uuid.leastSignificantBits) // siste 64 bits
             }
             // e.g. dNl8DVZKQM2gJ0AcJ/pNKQ== (24 tegn)
-            return Base64.getEncoder().encodeToString(byteBuffer.array()).also {
-                require(it.length <= 30) { "base64 encoding av UUID ble over 30 tegn." }
-            }
+            return Base64.getEncoder().encodeToString(byteBuffer.array())
         } catch (_e: Exception) {
-            return id.also {
-                require(it.length <= 30) { "gammelt format av periodeid er over 30 tegn." }
-            }
+            return id
         }
     }
 }

@@ -144,8 +144,8 @@ private fun oppdrag(utbetalingsoppdrag: Utbetalingsoppdrag): Oppdrag {
         datoOppdragGjelderFom = LocalDate.of(2000, 1, 1).toXMLDate()
         saksbehId = utbetalingsoppdrag.saksbehandlerId
         avstemming115 = avstemming115(utbetalingsoppdrag.fagsystem.kode) 
-        oppdragsEnhet120(utbetalingsoppdrag).map { oppdragsEnhet120s.add(it) }
-        utbetalingsoppdrag.utbetalingsperiode.map { periode ->
+        oppdragsEnhet120s.addAll(oppdragsEnhet120(utbetalingsoppdrag))
+        utbetalingsoppdrag.utbetalingsperiode.forEach { periode ->
             oppdragsLinje150s.add(
                 oppdragsLinje150(
                     utbetalingsperiode = periode,

@@ -697,7 +697,7 @@ class AapTest : ConsumerTestBase() {
                 oppdrag.assertBasics("NY", "AAP", sid.id, expectedLines = 1)
                 assertEquals("kelvin", oppdrag.oppdrag110.saksbehId)
                 assertNull(oppdrag.oppdrag110.oppdragsLinje150s[0].refDelytelseId)
-                oppdrag.oppdrag110.oppdragsLinje150s.windowed(2, 1) { (a, b) ->
+                oppdrag.oppdrag110.oppdragsLinje150s.zipWithNext().forEach { (a, b) ->
                     assertEquals("NY", a.kodeEndringLinje)
                     assertEquals(bid.id, a.henvisning)
                     assertEquals("AAP", a.kodeKlassifik)

@@ -1979,7 +1979,7 @@ internal class DpTest : ConsumerTestBase() {
                 oppdrag.assertBasics("NY", "DP", sid.id, expectedLines = 1)
                 assertEquals("dagpenger", oppdrag.oppdrag110.saksbehId)
                 assertNull(oppdrag.oppdrag110.oppdragsLinje150s[0].refDelytelseId)
-                oppdrag.oppdrag110.oppdragsLinje150s.windowed(2, 1) { (a, b) ->
+                oppdrag.oppdrag110.oppdragsLinje150s.zipWithNext().forEach { (a, b) ->
                     assertEquals("NY", a.kodeEndringLinje)
                     assertEquals(bid.id, a.henvisning)
                     assertEquals("DAGPENGER", a.kodeKlassifik)
@@ -2049,7 +2049,7 @@ internal class DpTest : ConsumerTestBase() {
                 oppdrag.assertBasics("NY", "DP", sid.id, expectedLines = 1)
                 assertEquals("dagpenger", oppdrag.oppdrag110.saksbehId)
                 assertNull(oppdrag.oppdrag110.oppdragsLinje150s[0].refDelytelseId)
-                oppdrag.oppdrag110.oppdragsLinje150s.windowed(2, 1) { (a, b) ->
+                oppdrag.oppdrag110.oppdragsLinje150s.zipWithNext().forEach { (a, b) ->
                     assertEquals("NY", a.kodeEndringLinje)
                     assertEquals(bid.id, a.henvisning)
                     assertEquals("DAGPENGER", a.kodeKlassifik)

@@ -160,7 +160,66 @@ subgraph Topologi
     
     
     %% BRANCH STREAMS
-    
+    dptuple-leftjoin-saker-repartition --> helved.dryrun-aap.v1
+	dptuple-leftjoin-saker-repartition --> helved.dryrun-dp.v1
+	dptuple-leftjoin-saker-repartition --> helved.status.v1
+	dptuple-leftjoin-saker-repartition --> helved.dryrun-ts.v1
+	dptuple-leftjoin-saker-repartition --> helved.dryrun-tp.v1
+	dptuple-leftjoin-saker-repartition --> helved.dryrun-valp.v1
+	dptuple-leftjoin-saker-repartition --> helved.dryrun-historisk.v1
+	dptuple-leftjoin-saker-repartition --> helved.oppdrag.v1
+	dptuple-leftjoin-saker-repartition --> helved.pending-utbetalinger.v1
+	dptuple-leftjoin-saker-repartition --> helved.simuleringer.v1
+	aaptuple-leftjoin-saker-repartition --> helved.status.v1
+	aaptuple-leftjoin-saker-repartition --> helved.oppdrag.v1
+	aaptuple-leftjoin-saker-repartition --> helved.pending-utbetalinger.v1
+	aaptuple-leftjoin-saker-repartition --> helved.simuleringer.v1
+	aaptuple-leftjoin-saker-repartition --> helved.dryrun-aap.v1
+	aaptuple-leftjoin-saker-repartition --> helved.dryrun-dp.v1
+	aaptuple-leftjoin-saker-repartition --> helved.dryrun-ts.v1
+	aaptuple-leftjoin-saker-repartition --> helved.dryrun-tp.v1
+	aaptuple-leftjoin-saker-repartition --> helved.dryrun-valp.v1
+	aaptuple-leftjoin-saker-repartition --> helved.dryrun-historisk.v1
+	tptuple-leftjoin-saker-repartition --> helved.status.v1
+	tptuple-leftjoin-saker-repartition --> helved.oppdrag.v1
+	tptuple-leftjoin-saker-repartition --> helved.pending-utbetalinger.v1
+	tptuple-leftjoin-saker-repartition --> helved.dryrun-aap.v1
+	tptuple-leftjoin-saker-repartition --> helved.dryrun-dp.v1
+	tptuple-leftjoin-saker-repartition --> helved.dryrun-ts.v1
+	tptuple-leftjoin-saker-repartition --> helved.dryrun-tp.v1
+	tptuple-leftjoin-saker-repartition --> helved.dryrun-valp.v1
+	tptuple-leftjoin-saker-repartition --> helved.dryrun-historisk.v1
+	tptuple-leftjoin-saker-repartition --> helved.simuleringer.v1
+	tstuple-leftjoin-saker-repartition --> helved.dryrun-aap.v1
+	tstuple-leftjoin-saker-repartition --> helved.dryrun-dp.v1
+	tstuple-leftjoin-saker-repartition --> helved.status.v1
+	tstuple-leftjoin-saker-repartition --> helved.dryrun-ts.v1
+	tstuple-leftjoin-saker-repartition --> helved.dryrun-tp.v1
+	tstuple-leftjoin-saker-repartition --> helved.dryrun-valp.v1
+	tstuple-leftjoin-saker-repartition --> helved.dryrun-historisk.v1
+	tstuple-leftjoin-saker-repartition --> helved.pending-utbetalinger.v1
+	tstuple-leftjoin-saker-repartition --> helved.oppdrag.v1
+	tstuple-leftjoin-saker-repartition --> helved.simuleringer.v1
+	historisktuple-leftjoin-saker-repartition --> helved.dryrun-aap.v1
+	historisktuple-leftjoin-saker-repartition --> helved.dryrun-dp.v1
+	historisktuple-leftjoin-saker-repartition --> helved.dryrun-ts.v1
+	historisktuple-leftjoin-saker-repartition --> helved.dryrun-tp.v1
+	historisktuple-leftjoin-saker-repartition --> helved.dryrun-valp.v1
+	historisktuple-leftjoin-saker-repartition --> helved.dryrun-historisk.v1
+	historisktuple-leftjoin-saker-repartition --> helved.simuleringer.v1
+	historisktuple-leftjoin-saker-repartition --> helved.pending-utbetalinger.v1
+	historisktuple-leftjoin-saker-repartition --> helved.status.v1
+	historisktuple-leftjoin-saker-repartition --> helved.oppdrag.v1
+	valptuple-leftjoin-saker-repartition --> helved.dryrun-aap.v1
+	valptuple-leftjoin-saker-repartition --> helved.dryrun-dp.v1
+	valptuple-leftjoin-saker-repartition --> helved.dryrun-ts.v1
+	valptuple-leftjoin-saker-repartition --> helved.dryrun-tp.v1
+	valptuple-leftjoin-saker-repartition --> helved.dryrun-valp.v1
+	valptuple-leftjoin-saker-repartition --> helved.dryrun-historisk.v1
+	valptuple-leftjoin-saker-repartition --> helved.simuleringer.v1
+	valptuple-leftjoin-saker-repartition --> helved.status.v1
+	valptuple-leftjoin-saker-repartition --> helved.pending-utbetalinger.v1
+	valptuple-leftjoin-saker-repartition --> helved.oppdrag.v1
 
     %% REPARTITION STREAMS
     

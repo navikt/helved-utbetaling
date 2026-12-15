@@ -86,7 +86,7 @@ class Migrator(locations: List<File>) {
                     else -> !migration.success.also { if (it) Log.info("Migration [SKIP] ${migration.filename}", jdbcLog) }
                 }
             }
-            .mapNotNull { (candidate, migration) ->
+            .forEach { (candidate, migration) ->
                 try {
                     transaction {
                         migrate(candidate.file)

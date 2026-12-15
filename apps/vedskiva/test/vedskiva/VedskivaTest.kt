@@ -954,7 +954,7 @@ private fun oppdrag(
             nokkelAvstemming = avstemmingstidspunkt.format()
             tidspktMelding = avstemmingstidspunkt.format()
         }
-        enhet?.let {
+        val oppdragsEnheter = enhet?.let {
             listOf(
                 objectFactory.createOppdragsEnhet120().apply {
                     this.enhet = enhet
@@ -973,7 +973,8 @@ private fun oppdrag(
                 this.typeEnhet = "BOS"
                 this.datoEnhetFom = LocalDate.of(1900, 1, 1).toXMLDate()
             },
-        ).forEach(oppdragsEnhet120s::add)
+        )
+        oppdragsEnhet120s.addAll(oppdragsEnheter)
         oppdragsLinje150s.addAll(oppdragslinjer)
     }
 }

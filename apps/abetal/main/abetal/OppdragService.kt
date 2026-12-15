@@ -37,7 +37,7 @@ object OppdragService {
             avstemming115 = avstemming115(new.fagsystem)
             new.avvent?.let { avvent118 = avvent118(it) }
             oppdragsEnhet120s.addAll(oppdragsEnhet120(new))
-            new.perioder.mapIndexed { i, periode ->
+            new.perioder.forEachIndexed { i, periode ->
                 val periodeId = if (i == new.perioder.size - 1) new.lastPeriodeId else PeriodeId()
                 val oppdragslinje = oppdragsLinje150(new, false, periode, periodeId, forrigeId.also { forrigeId = periodeId }, null)
                 oppdragsLinje150s.add(oppdragslinje)

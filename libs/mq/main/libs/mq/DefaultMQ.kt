@@ -132,7 +132,9 @@ open class DefaultMQConsumer(
             Log.info("Reconnect attempt $attempt for ${queue.baseQueueName}, backoff $backoff")
             Thread.sleep(backoff.inWholeMilliseconds)
             try {
-                runCatching { close() }
+                runCatching { close() }.onFailure {
+                    Log.warn("Failed to close MQ ${queue.baseQueueName} before reconnecting", it)
+                }
                 context = createContext()
                 consumer = createConsumer()
                 start()

@@ -153,7 +153,7 @@ value class PeriodeId(private val id: UUID) {
     constructor() : this(UUID.randomUUID())
 
     init {
-        toString() // ikke bruk en periodeId som ikke lar seg sendes over SOAP
+        require(toString().length <= 30) { "base64 encoding av UUID ble over 30 tegn." }
     }
 
     companion object {
@@ -182,9 +182,7 @@ value class PeriodeId(private val id: UUID) {
         }
 
         // e.g. dNl8DVZKQM2gJ0AcJ/pNKQ== (24 tegn)
-        return Base64.getEncoder().encodeToString(byteBuffer.array()).also {
-            require(it.length <= 30) { "base64 encoding av UUID ble over 30 tegn." }
-        }
+        return Base64.getEncoder().encodeToString(byteBuffer.array())
     }
 }
 

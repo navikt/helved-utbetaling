@@ -40,7 +40,11 @@ subgraph Topologi
     
     
     %% BRANCH STREAMS
-    
+    helved.oppdrag.v1 --> helved.status.v1
+	helved.oppdrag.v1 --> helved.retry-kvittering.v1
+	helved.retry-kvittering.v1 --> helved.retry-kvittering.v1
+	helved.retry-kvittering.v1 --> helved.status.v1
+	utbetalinger-groupby-sakkey-repartition --> helved.saker.v1
 
     %% REPARTITION STREAMS
     

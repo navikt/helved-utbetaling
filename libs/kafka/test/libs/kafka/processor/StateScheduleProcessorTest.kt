@@ -64,9 +64,7 @@ internal class StateScheduleProcessorTest {
             var iteratorCount: Int = 0
         }
         override fun schedule(wallClockTime: Long, store: StateStore<String, ValueAndTimestamp<String>>) {
-            val iter = store.iterator()
-            while(iter.hasNext()) {
-                iter.next()
+            store.iterator().forEach {
                 iteratorCount++
             }
         }

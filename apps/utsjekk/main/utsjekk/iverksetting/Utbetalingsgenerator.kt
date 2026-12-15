@@ -354,7 +354,7 @@ internal object AndelValidator {
             .filter { it.periodeId != null || it.forrigePeriodeId != null }
             .forEach { error("Ny andel=${it.id} inneholder periodeId/forrigePeriodeId") }
 
-        (forrige + nye).map { validerSatstype(it) }
+        (forrige + nye).forEach { validerSatstype(it) }
     }
 
     private fun validerSatstype(andelData: AndelData) {

@@ -87,7 +87,7 @@ class TransactionTest {
             assertEquals(0, AsyncDao.count())
         }
 
-        runCatching {
+        assertThrows<IllegalStateException> {
             transaction {
                 transaction {
                     AsyncDao(UUID.randomUUID(), "one").insert()
@@ -105,18 +105,16 @@ class TransactionTest {
 
     @Test
     fun `can be nested with commits`() = runTest(ctx) {
-        runCatching {
-            transaction {
-                assertEquals(0, AsyncDao.count())
-            }
+        transaction {
+            assertEquals(0, AsyncDao.count())
+        }
 
+        transaction {
             transaction {
-                transaction {
-                    AsyncDao(UUID.randomUUID(), "one").insert()
-                }
-                transaction {
-                    AsyncDao(UUID.randomUUID(), "two").insert()
-                }
+                AsyncDao(UUID.randomUUID(), "one").insert()
+            }
+            transaction {
+                AsyncDao(UUID.randomUUID(), "two").insert()
             }
         }
 

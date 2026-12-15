@@ -4,7 +4,9 @@ import libs.kafka.*
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import org.apache.kafka.streams.errors.StreamsException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.test.assertTrue
 import kotlin.time.DurationUnit
@@ -106,7 +108,7 @@ class DedupProcessorTest {
             )).produce(Topics.C)
         }
         val store = kafka.getStore(Stores.Dedup)
-        runCatching { kafka.inputTopic(Topics.B).produce("1", "hello") }
+        assertFailsWith<StreamsException> { kafka.inputTopic(Topics.B).produce("1", "hello") }
         assertEquals(1, attempt)
         assertNull(store.getOrNull("1"))
         kafka.inputTopic(Topics.B).produce("1", "hello")

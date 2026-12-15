@@ -1593,7 +1593,7 @@ class UtbetalingRoutingTest {
 
         history.first().second.oppdrag110.oppdragsLinje150s
             .sortedBy { Instant.from(it.datoVedtakFom.toGregorianCalendar().toZonedDateTime()) }
-            .windowed(2, 1) { (a, b) ->
+            .zipWithNext().forEach { (a, b) ->
                 assertEquals(b.refDelytelseId, a.delytelseId)
             }
     }

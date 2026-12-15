@@ -112,7 +112,7 @@ class DobbeltutbetalingApiTest {
         saveStatus(key = "k1", offset = offset, linjer = listOf(linje()))
         saveStatus(key = "k2", offset = offset, linjer = listOf(linje()))
 
-        TestRuntime.httpClient(
+        val response = TestRuntime.httpClient(
             Request(Method.POST, "/api/brann/dobbeltutbetalinger")
                 .bearerAuth(TestRuntime.azure.generateToken())
                 .query("behandlingId", "beh-1")
@@ -120,6 +120,7 @@ class DobbeltutbetalingApiTest {
                 .query("fom", "2026-01-01")
                 .query("tom", "2026-01-31")
         )
+        assertEquals(HttpStatus.OK, response.status)
 
         val uslukkede = TestRuntime.httpClient(
             Request(Method.GET, "/api/brann/dobbeltutbetalinger")
@@ -135,7 +136,7 @@ class DobbeltutbetalingApiTest {
         saveStatus(key = "k1", offset = offset, linjer = listOf(linje()))
         saveStatus(key = "k2", offset = offset, linjer = listOf(linje()))
 
-        TestRuntime.httpClient(
+        val response = TestRuntime.httpClient(
             Request(Method.POST, "/api/brann/dobbeltutbetalinger")
                 .bearerAuth(TestRuntime.azure.generateToken())
                 .query("behandlingId", "beh-1")
@@ -143,6 +144,7 @@ class DobbeltutbetalingApiTest {
                 .query("fom", "2026-01-01")
                 .query("tom", "2026-01-31")
         )
+        assertEquals(HttpStatus.OK, response.status)
 
         val now = Instant.now().toEpochMilli()
         val uhåndterte = transaction {

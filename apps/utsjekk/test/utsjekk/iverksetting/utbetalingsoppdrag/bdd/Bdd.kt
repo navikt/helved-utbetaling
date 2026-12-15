@@ -47,14 +47,15 @@ object Bdd {
 
     //    @Når("beregner utbetalingsoppdrag")
     fun beregnUtbetalignsoppdrag() {
-        andelerPerBehandlingId.entries.fold(emptyList<Pair<BehandlingId, List<AndelData>>>()) { acc, andelPåBehandlingId ->
+        val tidligereAndeler = mutableListOf<Pair<BehandlingId, List<AndelData>>>()
+        andelerPerBehandlingId.entries.forEach { andelPåBehandlingId ->
             val behandlingId = andelPåBehandlingId.key
             try {
-                val beregnUtbetalingsoppdrag = beregnUtbetalingsoppdrag(acc, andelPåBehandlingId)
+                val beregnUtbetalingsoppdrag = beregnUtbetalingsoppdrag(tidligereAndeler, andelPåBehandlingId)
                 beregnetUtbetalingsoppdrag[behandlingId] = beregnUtbetalingsoppdrag
                 val oppdaterteAndeler = oppdaterAndelerMedPeriodeId(beregnUtbetalingsoppdrag, andelPåBehandlingId)
 
-                acc + (behandlingId to oppdaterteAndeler)
+                tidligereAndeler.add(behandlingId to oppdaterteAndeler)
             } catch (e: Throwable) {
                 error("Feilet beregning av oppdrag for behandling=$behandlingId")
             }

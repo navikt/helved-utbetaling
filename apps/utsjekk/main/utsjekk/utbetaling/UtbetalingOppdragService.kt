@@ -49,7 +49,7 @@ object UtbetalingOppdragService {
 
     private fun Oppdrag110.addLinjer(utbetaling: Utbetaling) {
         var forrigeId: PeriodeId? = null
-        utbetaling.perioder.mapIndexed { i, periode ->
+        utbetaling.perioder.forEachIndexed { i, periode ->
             val periodeId = if (i == utbetaling.perioder.size - 1) utbetaling.lastPeriodeId else PeriodeId()
             val oppdragslinje =
                 oppdragsLinje150(

@@ -483,7 +483,7 @@ class ApiTest {
         assertEquals(4, secondPage.total)
 
         firstPage.items.forEach { a ->
-            secondPage.items.none { b -> a.topic_name == b.topic_name }
+            assertTrue(secondPage.items.none { b -> a.topic_name == b.topic_name })
         }
     }
 
@@ -522,7 +522,7 @@ class ApiTest {
         assertEquals(4, secondPage.total)
 
         firstPage.items.forEach { a ->
-            secondPage.items.none { b -> a.topic_name == b.topic_name }
+            assertTrue(secondPage.items.none { b -> a.topic_name == b.topic_name })
         }
     }
 

@@ -148,7 +148,7 @@ internal class TsTest : ConsumerTestBase() {
                 assertEquals("ts", it.oppdrag110.saksbehId)
                 assertEquals(1, it.oppdrag110.oppdragsLinje150s.size)
                 assertNull(it.oppdrag110.oppdragsLinje150s[0].refDelytelseId)
-                it.oppdrag110.oppdragsLinje150s.windowed(2, 1) { (a, b) ->
+                it.oppdrag110.oppdragsLinje150s.zipWithNext().forEach { (a, b) ->
                     assertEquals("NY", a.kodeEndringLinje)
                     assertEquals(bid.id, a.henvisning)
                     assertEquals("TSTBASISP2-OP", a.kodeKlassifik)
@@ -227,7 +227,7 @@ internal class TsTest : ConsumerTestBase() {
                 assertEquals("ts", it.oppdrag110.saksbehId)
                 assertEquals(1, it.oppdrag110.oppdragsLinje150s.size)
                 assertNull(it.oppdrag110.oppdragsLinje150s[0].refDelytelseId)
-                it.oppdrag110.oppdragsLinje150s.windowed(2, 1) { (a, b) ->
+                it.oppdrag110.oppdragsLinje150s.zipWithNext().forEach { (a, b) ->
                     assertEquals("NY", a.kodeEndringLinje)
                     assertEquals(bid.id, a.henvisning)
                     assertEquals("TSTBASISP2-OP", a.kodeKlassifik)

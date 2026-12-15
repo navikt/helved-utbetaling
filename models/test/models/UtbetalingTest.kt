@@ -21,6 +21,20 @@ class UtbetalingTest {
     }
 
     @Test
+    fun `encodes UUID PeriodeId within length limit`() {
+        val periodeId = PeriodeId("850a4857-fa4e-4d0d-934a-240f7c76c8a4")
+
+        assertEquals("hQpIV/pOTQ2TSiQPfHbIpA==", periodeId.toString())
+    }
+
+    @Test
+    fun `accepts old PeriodeId at length limit`() {
+        val id = "a".repeat(30)
+
+        assertEquals(id, PeriodeId(id).toString())
+    }
+
+    @Test
     fun `will fail if PeriodeId is too long`() {
         assertThrows<IllegalArgumentException> {
             PeriodeId("123456789101234567891012345678910")

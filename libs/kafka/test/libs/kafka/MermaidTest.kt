@@ -6,6 +6,7 @@ import libs.kafka.Topics
 import libs.kafka.produce
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.AfterEach
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 class MermaidTest {
@@ -55,6 +56,26 @@ class MermaidTest {
                 )
             )
         )
+    }
+
+    @Test
+    fun `includes branch streams in diagram`() {
+        val kafka = Mock.withTopology {
+            consume(Topics.A)
+                .branch({ value -> value == "hello" }) {
+                    produce(Topics.B)
+                }
+                .default {
+                    produce(Topics.C)
+                }
+        }
+
+        val branches = kafka.visulize().mermaid().generateDiagram()
+            .substringAfter("%% BRANCH STREAMS")
+            .substringBefore("%% REPARTITION STREAMS")
+
+        assertContains(branches, "A --> B")
+        assertContains(branches, "A --> C")
     }
 
     // @Test

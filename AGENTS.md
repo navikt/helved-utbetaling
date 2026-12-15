@@ -4,7 +4,7 @@ Multi-module Kotlin monorepo. NAV payment system. Ktor (NOT Spring). NAIS (K8s/G
 
 ## Build
 
-- Gradle 8.13 (Kotlin DSL), Kotlin 2.3.10, JVM 21
+- Gradle 9.9.4 (Kotlin DSL), Kotlin 2.5.0, JVM 27
 - Compiler: `allWarningsAsErrors = true`, `extraWarnings = true`
 
 ```sh

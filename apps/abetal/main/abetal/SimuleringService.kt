@@ -31,7 +31,7 @@ object SimuleringService {
             datoOppdragGjelderFom = LocalDate.of(2000, 1, 1).format()
             saksbehId = new.saksbehandlerId.ident
             enhets.addAll(enheter(new))
-            new.perioder.mapIndexed { i, periode ->
+            new.perioder.forEachIndexed { i, periode ->
                 val periodeId = if (i == new.perioder.size - 1) new.lastPeriodeId else PeriodeId()
                 val oppdragslinje = oppdragslinje(new, false, periode, periodeId, forrigeId.also { forrigeId = periodeId }, null )
                 oppdragslinjes.add(oppdragslinje)

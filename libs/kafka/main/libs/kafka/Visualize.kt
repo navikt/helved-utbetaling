@@ -193,7 +193,7 @@ class Mermaid(
             this.toTableStreams += other.toTableStreams
             this.repartitionStreams += other.repartitionStreams
             this.topics = topics union other.topics
-            this.branches union other.branches
+            this.branches = branches union other.branches
             return this
         }
 

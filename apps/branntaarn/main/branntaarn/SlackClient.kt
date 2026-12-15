@@ -1,6 +1,7 @@
 package branntaarn
 
 import org.http4k.core.*
+import libs.utils.appLog
 
 class SlackClient(
     private val config: Config,
@@ -8,29 +9,28 @@ class SlackClient(
 ) {
     fun postAggregated(grouped: Map<String, List<ManglendeKvittering>>) {
         if (grouped.isEmpty()) return
-        http(
-            Request(Method.POST, config.slack.host.toString())
-                .header("Content-Type", "application/json")
-                .body(jsonAggregated(grouped, config))
-        )
+        post(jsonAggregated(grouped, config))
     }
 
     fun postPendingMismatches(mismatches: List<PendingMismatch>) {
         if (mismatches.isEmpty()) return
-        http(
-            Request(Method.POST, config.slack.host.toString())
-                .header("Content-Type", "application/json")
-                .body(jsonPendingMismatches(mismatches, config))
-        )
+        post(jsonPendingMismatches(mismatches, config))
     }
 
     fun postDobbeltutbetalinger(suspects: List<Dobbeltutbetaling>) {
         if (suspects.isEmpty()) return
-        http(
+        post(jsonDobbeltutbetalinger(suspects, config))
+    }
+
+    private fun post(body: String) {
+        val response = http(
             Request(Method.POST, config.slack.host.toString())
                 .header("Content-Type", "application/json")
-                .body(jsonDobbeltutbetalinger(suspects, config))
+                .body(body)
         )
+        if (!response.status.successful) {
+            appLog.warn("Failed to post Slack alert: ${response.status}")
+        }
     }
 }
 
