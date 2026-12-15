@@ -7,7 +7,6 @@ WORKDIR /app
 CMD [                                     \
     "--enable-native-access=ALL-UNNAMED", \
     "-XX:+UseZGC",                        \
-    "-XX:+ZGenerational",                 \
     "-XX:MaxRAMPercentage=60.0",          \
     "-XX:ActiveProcessorCount=1",         \
     "-XX:+UseStringDeduplication",        \
