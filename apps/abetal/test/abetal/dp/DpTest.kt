@@ -1559,12 +1559,11 @@ internal class DpTest : ConsumerTestBase() {
                     //assertEquals(pid2.toString(), it.refDelytelseId)
                     assertNull(it.refDelytelseId)
                     assertEquals(TkodeStatusLinje.OPPH, it.kodeStatusLinje)
-                    // assertEquals(2.jun, it.datoStatusFom.toLocalDate())
                     assertEquals("ENDR", it.kodeEndringLinje)
                     assertEquals(bid.id, it.henvisning)
                     assertEquals("DAGPENGER", it.kodeKlassifik)
-                    assertEquals(600, it.sats.toLong())
                     assertEquals(600, it.vedtakssats157.vedtakssats.toLong())
+                    assertEquals(600, it.sats.toLong())
                     assertEquals(it.datoVedtakFom, it.datoKlassifikFom)
                 }
             }
