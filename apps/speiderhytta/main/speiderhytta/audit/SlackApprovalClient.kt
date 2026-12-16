@@ -34,5 +34,5 @@ class SlackApprovalClient(
         check(response.status.successful && response.bodyString().trim() == "ok") {
             "Slack approval request was not acknowledged (HTTP ${response.status.code})"
         }
-    }
+    } //
 }
