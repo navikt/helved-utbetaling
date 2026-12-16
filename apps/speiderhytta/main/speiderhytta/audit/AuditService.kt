@@ -64,6 +64,7 @@ class AuditService(
     private val taskComments: TaskCommentProjector? = null,
     private val json: Json = libs.kotlinx.KotlinxJson,
     private val now: () -> Instant = Instant::now,
+    private val taskApprovals: TaskApprovalService? = null,
 ) {
     suspend fun ingestCommits(repository: String, since: Instant): Instant {
         val commits = fetcher.commits(repository, since)
@@ -100,12 +101,6 @@ class AuditService(
             storeControl(repo, branch, "branch_protection", fetcher.branchProtection(repo, branch))
             storeControl(repo, branch, "repository_rulesets", fetcher.rulesets(repo))
         }
-    }
-
-    // Kan fjernes etter etterfylling
-    suspend fun backfillTaskSnapshots() {
-        val pending = withContext(jdbcCtx) { transaction { AuditTaskSnapshot.commitsWithoutTaskSnapshot() } }
-        fetchAndStoreTaskSnapshots(pending)
     }
 
     private suspend fun storeCommits(repository: String, commits: List<CapturedCommit>) {
@@ -147,6 +142,9 @@ class AuditService(
                                 labels = task?.labels?.map { it.name }.orEmpty(),
                                 capturedAt = capturedAt
                             ).insert()
+                        }
+                        if (task != null) {
+                            taskApprovals?.enqueue(reference, task.labels.map { it.name })
                         }
                     }
                 }

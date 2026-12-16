@@ -56,6 +56,7 @@ spec:
         - id: loki
   envFrom:
     - secret: helved-speiderhytta-gh-pem
+    - secret: slack-webhook
   filesFrom:
     - configmap: helved-slo-definitions
       mountPath: /var/run/slos
@@ -75,6 +76,7 @@ spec:
     outbound:
       external:
         - host: api.github.com
+        - host: hooks.slack.com
         - host: prometheus.nav.cloud.nais.io
       rules:
         - application: logging

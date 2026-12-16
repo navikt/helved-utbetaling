@@ -36,45 +36,96 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
-import kotlin.test.assertFailsWith
 
 class AuditServiceTest {
     @AfterTest fun reset() = TestRuntime.reset()
 
     @Test
-    fun `etterfyller maksimalt hundre commits og fortsetter til alle er behandlet`() = runTest(TestRuntime.context) {
-        val now = Instant.parse("2026-11-18T12:00:00Z")
-        val fetcher = FakeAuditFetcher(now)
-        val service = AuditService(fetcher, emptyList(), TestRuntime.context, "navikt/team-helved")
+    fun `sender approval en gang per task på tvers av commits og omstart`() = runTest(TestRuntime.context) {
+        val fetcher = FakeAuditFetcher(Instant.now()).apply {
+            taskValue = GithubTask(42, "Task", "open", listOf(GithubLabel("fireøyne")))
+        }
+        val sent = mutableListOf<TaskReference>()
+        val approvals = TaskApprovalService(TaskApprovalClient { sent.add(it) }, TestRuntime.context)
+        val service = AuditService(
+            fetcher, emptyList(), TestRuntime.context, "navikt/team-helved", taskApprovals = approvals
+        )
+
+        service.ingestCommits("navikt/helved-utbetaling", Instant.EPOCH)
+        approvals.sendPending()
+        fetcher.sha = "next-approval-commit"
+        service.ingestCommits("navikt/helved-utbetaling", Instant.EPOCH)
+        TaskApprovalService(TaskApprovalClient { sent.add(it) }, TestRuntime.context).sendPending()
+
+        assertEquals(listOf(TaskReference("navikt/team-helved", 42)), sent)
+        assertNotNull(transaction { AuditTaskApproval.query("SELECT * FROM audit_task_approval") }.single().sentAt)
+    }
+
+    @Test
+    fun `sender ikke approval uten label men oppdager label på neste commit`() = runTest(TestRuntime.context) {
+        val fetcher = FakeAuditFetcher(Instant.now())
+        val sent = mutableListOf<TaskReference>()
+        val approvals = TaskApprovalService(TaskApprovalClient { sent.add(it) }, TestRuntime.context)
+        val service = AuditService(
+            fetcher, emptyList(), TestRuntime.context, "navikt/team-helved", taskApprovals = approvals
+        )
+
+        service.ingestCommits("navikt/helved-utbetaling", Instant.EPOCH)
+        approvals.sendPending()
+        assertTrue(sent.isEmpty())
+        fetcher.taskValue = GithubTask(42, "Task", "open", listOf(GithubLabel("fireøyne")))
+        fetcher.sha = "labelled-commit"
+        service.ingestCommits("navikt/helved-utbetaling", Instant.EPOCH)
+        approvals.sendPending()
+
+        assertEquals(1, sent.size)
+    }
+
+    @Test
+    fun `køer approval når task oppdages via workflow`() = runTest(TestRuntime.context) {
+        val fetcher = FakeAuditFetcher(Instant.now()).apply {
+            taskValue = GithubTask(42, "Task", "open", listOf(GithubLabel("fireøyne")))
+        }
+        val sent = mutableListOf<TaskReference>()
+        val approvals = TaskApprovalService(TaskApprovalClient { sent.add(it) }, TestRuntime.context)
+        val service = AuditService(
+            fetcher, emptyList(), TestRuntime.context, "navikt/team-helved", taskApprovals = approvals
+        )
+
+        service.ingestWorkflow("navikt/helved-utbetaling", "utsjekk", "utsjekk.yml", Instant.EPOCH)
+        approvals.sendPending()
+        service.ingestCommits("navikt/helved-utbetaling", Instant.EPOCH)
+        approvals.sendPending()
+
+        assertEquals(listOf(TaskReference("navikt/team-helved", 42)), sent)
+    }
+
+    @Test
+    fun `snapshot og approval-kø rulles tilbake sammen ved lagringsfeil`() = runTest(TestRuntime.context) {
+        val fetcher = FakeAuditFetcher(Instant.now()).apply {
+            taskValue = GithubTask(42, "Task", "open", listOf(GithubLabel("fireøyne")))
+        }
+        val sent = mutableListOf<TaskReference>()
+        val approvals = TaskApprovalService(TaskApprovalClient { sent.add(it) }, TestRuntime.context)
+        val service = AuditService(
+            fetcher, emptyList(), TestRuntime.context, "navikt/team-helved", taskApprovals = approvals
+        )
         transaction {
-            (1..201).forEach { number ->
-                AuditCommit(
-                    repository = "navikt/helved-utbetaling",
-                    sha = "batch-$number",
-                    taskRepository = "navikt/team-helved",
-                    taskNumber = 42,
-                    message = "#42",
-                    authoredAt = now,
-                    committedAt = now,
-                    parents = JsonArray(emptyList()),
-                    rawMetadata = JsonObject(emptyMap())
-                ).insert()
+            AuditTaskApproval.update("ALTER TABLE audit_task_approval ADD CONSTRAINT fail_enqueue CHECK (task_number <> 42)") {}
+        }
+        try {
+            assertFailsWith<java.sql.SQLException> {
+                service.ingestCommits("navikt/helved-utbetaling", Instant.EPOCH)
             }
+            assertTrue(transaction { AuditTaskSnapshot.query("SELECT * FROM audit_task_snapshot") }.isEmpty())
+            assertTrue(transaction { AuditTaskApproval.query("SELECT * FROM audit_task_approval") }.isEmpty())
+        } finally {
+            transaction { AuditTaskApproval.update("ALTER TABLE audit_task_approval DROP CONSTRAINT fail_enqueue") {} }
         }
 
-        listOf(100, 200, 201, 201).forEach { expected ->
-            service.backfillTaskSnapshots()
-            val stored = transaction { AuditTaskSnapshot.query("SELECT * FROM audit_task_snapshot") }
-            assertEquals(expected, stored.size)
-            val linked = transaction {
-                AuditCommit.query(
-                    "SELECT c.* FROM audit_commit c JOIN audit_task_snapshot s ON s.commit_id = c.id"
-                )
-            }
-            assertEquals((1..expected).map { "batch-$it" }.toSet(), linked.map { it.sha }.toSet())
-        }
-        assertEquals(3, fetcher.taskCalls)
-        assertEquals(emptyList(), transaction { AuditTaskSnapshot.commitsWithoutTaskSnapshot() })
+        service.ingestCommits("navikt/helved-utbetaling", Instant.EPOCH)
+        approvals.sendPending()
+        assertEquals(listOf(TaskReference("navikt/team-helved", 42)), sent)
     }
 
     @Test
@@ -134,7 +185,6 @@ class AuditServiceTest {
         fetcher.taskValue = GithubTask(42, "Ny tittel", "closed", listOf(GithubLabel("ferdig")))
         observedAt = fetchedAt.plusSeconds(60)
         service.ingestCommits("navikt/helved-utbetaling", Instant.EPOCH)
-        service.backfillTaskSnapshots()
         assertEquals(1, fetcher.taskCalls)
 
         fetcher.sha = "next-commit"
@@ -147,32 +197,6 @@ class AuditServiceTest {
         assertEquals(listOf(listOf("backend"), listOf("ferdig")), snapshots.map { it.labels })
         assertEquals(listOf(fetchedAt, observedAt), snapshots.map { it.capturedAt })
         assertEquals(2, fetcher.taskCalls)
-    }
-
-    @Test
-    fun `etterfyller eksisterende koblinger med faktisk hentetid og ett oppslag per task`() = runTest(TestRuntime.context) {
-        val commitTime = Instant.parse("2026-09-21T12:00:00Z")
-        val fetchedAt = commitTime.plusSeconds(86400)
-        val fetcher = FakeAuditFetcher(commitTime)
-        transaction {
-            listOf("old-one", "old-two").forEach { sha ->
-                AuditCommit(
-                    repository = "navikt/helved-utbetaling", sha = sha,
-                    taskRepository = "navikt/team-helved", taskNumber = 42,
-                    message = "#42", authoredAt = commitTime, committedAt = commitTime,
-                    parents = JsonArray(emptyList()), rawMetadata = JsonObject(emptyMap()), capturedAt = commitTime
-                ).insert()
-            }
-        }
-        val service = AuditService(fetcher, emptyList(), TestRuntime.context, "navikt/team-helved", now = { fetchedAt })
-
-        service.backfillTaskSnapshots()
-        service.backfillTaskSnapshots()
-
-        val snapshots = transaction { AuditTaskSnapshot.query("SELECT * FROM audit_task_snapshot") }
-        assertEquals(2, snapshots.size)
-        assertTrue(snapshots.all { it.capturedAt == fetchedAt && it.title == "Task" })
-        assertEquals(1, fetcher.taskCalls)
     }
 
     @Test
@@ -189,8 +213,7 @@ class AuditServiceTest {
         assertEquals(emptyList(), transaction { AuditTaskSnapshot.query("SELECT * FROM audit_task_snapshot") })
         fetcher.failTask = false
         fetcher.taskValue = null
-        service.backfillTaskSnapshots()
-        service.backfillTaskSnapshots()
+        service.ingestCommits("navikt/helved-utbetaling", Instant.EPOCH)
         service.ingestCommits("navikt/helved-utbetaling", Instant.EPOCH)
 
         val snapshot = transaction { AuditTaskSnapshot.query("SELECT * FROM audit_task_snapshot") }.single()

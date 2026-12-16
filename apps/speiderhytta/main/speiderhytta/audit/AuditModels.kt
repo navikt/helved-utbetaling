@@ -44,15 +44,6 @@ data class AuditTaskSnapshot(
             "SELECT * FROM $table WHERE commit_id = ?"
         ) { it.setLong(1, commitId) }.singleOrNull()
 
-        // Fjern etter etterfylling av tasks
-        suspend fun commitsWithoutTaskSnapshot(limit: Int = 100): List<AuditCommit> = AuditCommit.query(
-            """
-            SELECT c.* FROM audit_commit c
-            WHERE c.task_repository IS NOT NULL AND c.task_number IS NOT NULL
-              AND NOT EXISTS (SELECT 1 FROM $table s WHERE s.commit_id = c.id)
-            ORDER BY c.id LIMIT ?
-            """.trimIndent()
-        ) { it.setInt(1, limit) }
     }
 
     suspend fun insert() = update(

@@ -42,6 +42,8 @@ import speiderhytta.audit.asAuditFetcher
 import speiderhytta.audit.auditRoutes
 import speiderhytta.audit.TaskCommentProjector
 import speiderhytta.audit.asTaskCommentClient
+import speiderhytta.audit.TaskApprovalService
+import speiderhytta.audit.SlackApprovalClient
 import speiderhytta.slo.PrometheusClient
 import speiderhytta.slo.SloDefinitionLoader
 import speiderhytta.slo.SloService
@@ -96,12 +98,14 @@ fun speiderhytta(config: Config = Config()): Speiderhytta {
         val deployService = DeployService(github.asDeployFetcher(), metrics, codeRepos = config.github.codeRepos, jdbcCtx = jdbcCtx)
         val incidentService = IncidentService(github.asFetcher(), metrics, jdbcCtx)
         val taskComments = TaskCommentProjector(github.asTaskCommentClient(), jdbcCtx)
+        val taskApprovals = TaskApprovalService(SlackApprovalClient(config.slack, httpClient()), jdbcCtx)
         val auditService = AuditService(
             github.asAuditFetcher(),
             config.github.codeRepos,
             jdbcCtx,
             config.github.issueRepo,
             taskComments,
+            taskApprovals = taskApprovals,
         )
         val doraQuery = DoraQueryService()
 
@@ -111,15 +115,14 @@ fun speiderhytta(config: Config = Config()): Speiderhytta {
         val sloService = SloService(sloDefs, prom, metrics, jdbcCtx)
 
         val scope = CoroutineScope(appJob + Dispatchers.IO)
-        // Fjernes når etterfyllingen er ferdig
         scope.launch {
             while (true) {
                 try {
-                    auditService.backfillTaskSnapshots()
+                    taskApprovals.sendPending()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (t: Throwable) {
-                    Log.warn("GitHub task snapshot backfill failed", t)
+                    Log.warn("Task approval notification failed", t)
                 }
                 delay(config.pollIntervals.audit)
             }

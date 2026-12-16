@@ -37,6 +37,7 @@ object TestRuntime {
             jdbc = postgres.config,
             github = GithubConfig(appId = "1", installationId = "1", privateKeyPem = ""),
             slo = SloConfig(definitionsDir = File("test/slos")),
+            slack = SlackConfig(java.net.URI("http://localhost/slack").toURL()),
         )
     }
 
@@ -54,6 +55,7 @@ object TestRuntime {
             "poller_cursor",
             "slo_snapshot",
             "audit_task_comment",
+            "audit_task_approval",
             "audit_task_snapshot",
             "audit_workflow_step",
             "audit_workflow_job",

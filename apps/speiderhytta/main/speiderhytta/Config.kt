@@ -20,6 +20,11 @@ data class Config(
     val slo: SloConfig = SloConfig(),
     val pollIntervals: PollIntervals = PollIntervals(),
     val apps: List<String> = HELVED_APPS,
+    val slack: SlackConfig = SlackConfig(),
+)
+
+data class SlackConfig(
+    val host: URL = env("apiUrl")
 )
 
 /**
