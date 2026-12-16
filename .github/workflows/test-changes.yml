@@ -1,0 +1,74 @@
+name: test changes
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-java@v6.3.0
+        with:
+          java-version: 27
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v6.3.0
+
+      - name: Detect existing test changes
+        run: ./gradlew testChanges -PtestBaseline=HEAD~1 -PtestTarget=HEAD --no-daemon
+
+      - name: Prepare Slack message
+        id: message
+        env:
+          MESSAGE: ${{ vars.TEST_CHANGES_SLACK_MESSAGE || 'Existing tests changed' }}
+          CHANNEL_ID: ${{ vars.TEST_CHANGES_SLACK_CHANNEL_ID }}
+          REVIEW_DAYS: ${{ vars.TEST_CHANGES_REVIEW_DAYS || '7' }}
+        run: |
+          report=build/reports/test-changes/report.json
+          echo "count=$(jq '.changes | length' "$report")" >> "$GITHUB_OUTPUT"
+          jq --arg message "$MESSAGE" --arg channel "$CHANNEL_ID" \
+             --arg review_days "$REVIEW_DAYS" \
+             --arg repository "$GITHUB_REPOSITORY" \
+             --arg author "$(git show -s --format=%an HEAD)" \
+             --arg commit_message "$(git show -s --format=%B HEAD)" \
+             --arg issue_base "$GITHUB_SERVER_URL/navikt/team-helved/issues" \
+             --arg commit "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" \
+             --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '
+            def escape: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
+            ($commit_message | [scan("#([0-9]+)\\b") | .[0]] | unique
+              | map("<\($issue_base)/\(.)|team-helved#\(.)>") | join(" · ")) as $issues
+            | .changes | {channel: $channel, text: (
+              ($message | escape) + " in " + ($repository | escape) + "\n"
+              + "Changed: \(map(select(.status == "CHANGED")) | length) · "
+              + "Disabled: \(map(select(.status == "DISABLED")) | length) · "
+              + "Removed: \(map(select(.status == "REMOVED")) | length)\n"
+              + "Author: " + ($author | escape) + "\n"
+              + "Related issues: " + (if $issues == "" then "missing from commit message" else $issues end) + "\n"
+              + "Another team member must review and approve these test changes within " + ($review_days | escape) + " days.\n"
+              + "<\($commit)|Commit> · <\($run)|Workflow run>"
+            ), unfurl_links: false, unfurl_media: false}
+          ' "$report" > "$RUNNER_TEMP/test-changes-slack.json"
+
+      - name: Notify Slack
+        if: steps.message.outputs.count != '0'
+        uses: slackapi/slack-github-action@v4.1.0
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.TEST_CHANGES_SLACK_BOT_TOKEN }}
+          payload-file-path: ${{ runner.temp }}/test-changes-slack.json
+          errors: true
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: test-changes
+          path: build/reports/test-changes/report.json
+          if-no-files-found: ignore
+          retention-days: 7

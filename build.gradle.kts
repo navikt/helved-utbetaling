@@ -4,6 +4,26 @@ plugins {
     id("io.ktor.plugin") version "3.6.1" apply false
 }
 
+val testChangesCompiler by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+
+dependencies {
+    testChangesCompiler("org.jetbrains.kotlin:kotlin-compiler-embeddable:$embeddedKotlinVersion")
+}
+
+tasks.register<TestChangesTask>("testChanges") {
+    group = "verification"
+    description = "Reports changed, disabled, or removed tests compared with a Git baseline."
+    repositoryDirectory.set(layout.projectDirectory)
+    compilerClasspath.from(testChangesCompiler)
+    baseline.set(providers.gradleProperty("testBaseline").orElse("origin/main"))
+    target.set(providers.gradleProperty("testTarget").orElse("workingTree"))
+    failOnChanges.set(providers.gradleProperty("failOnTestChanges").map { it.toBooleanStrict() }.orElse(false))
+    reportFile.set(layout.buildDirectory.file("reports/test-changes/report.json"))
+}
+
 subprojects {
     if (path == ":dependency-platform") return@subprojects
 
