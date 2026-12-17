@@ -27,32 +27,31 @@ jobs:
       - name: Prepare Slack message
         id: message
         env:
-          MESSAGE: ${{ vars.TEST_CHANGES_SLACK_MESSAGE || 'Existing tests changed' }}
           CHANNEL_ID: ${{ vars.TEST_CHANGES_SLACK_CHANNEL_ID }}
-          REVIEW_DAYS: ${{ vars.TEST_CHANGES_REVIEW_DAYS || '7' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           report=build/reports/test-changes/report.json
           echo "count=$(jq '.changes | length' "$report")" >> "$GITHUB_OUTPUT"
-          jq --arg message "$MESSAGE" --arg channel "$CHANNEL_ID" \
-             --arg review_days "$REVIEW_DAYS" \
-             --arg repository "$GITHUB_REPOSITORY" \
+          author_url=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq '.author.html_url // .html_url')
+          jq --arg channel "$CHANNEL_ID" \
              --arg author "$(git show -s --format=%an HEAD)" \
+             --arg author_url "$author_url" \
              --arg commit_message "$(git show -s --format=%B HEAD)" \
              --arg issue_base "$GITHUB_SERVER_URL/navikt/team-helved/issues" \
              --arg commit "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA" \
              --arg run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '
             def escape: gsub("&"; "&amp;") | gsub("<"; "&lt;") | gsub(">"; "&gt;");
             ($commit_message | [scan("#([0-9]+)\\b") | .[0]] | unique
-              | map("<\($issue_base)/\(.)|team-helved#\(.)>") | join(" · ")) as $issues
-            | .changes | {channel: $channel, text: (
-              ($message | escape) + " in " + ($repository | escape) + "\n"
-              + "Changed: \(map(select(.status == "CHANGED")) | length) · "
-              + "Disabled: \(map(select(.status == "DISABLED")) | length) · "
-              + "Removed: \(map(select(.status == "REMOVED")) | length)\n"
-              + "Author: " + ($author | escape) + "\n"
-              + "Related issues: " + (if $issues == "" then "missing from commit message" else $issues end) + "\n"
-              + "Another team member must review and approve these test changes within " + ($review_days | escape) + " days.\n"
-              + "<\($commit)|Commit> · <\($run)|Workflow run>"
+              | map("<\($issue_base)/\(.)|issue#\(.)>") | join(" · ")) as $issues
+            | .changes
+            | (map(.module | split(":") | last) | unique | join(", ")) as $modules
+            | {channel: $channel, text: (
+              "Tester ble endret i " + ($modules | escape) + "\n"
+              + "changed: \(map(select(.status == "CHANGED")) | length) · "
+              + "disabled: \(map(select(.status == "DISABLED")) | length) · "
+              + "removed: \(map(select(.status == "REMOVED")) | length)\n"
+              + "<\($author_url)|\($author | escape)> sin oppgave må ettergodkjennes innen rimelig tid.\n"
+              + $issues + " · <\($commit)|commit> · <\($run)|workflow run>"
             ), unfurl_links: false, unfurl_media: false}
           ' "$report" > "$RUNNER_TEMP/test-changes-slack.json"
 
