@@ -7,7 +7,7 @@ application {
     mainClass.set("utsjekk.UtsjekkKt")
 }
 
-val ktorVersion = "3.6.0"
+val ktorVersion = "3.6.2"
 
 dependencies {
     implementation(project(":models"))
