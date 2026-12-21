@@ -1,4 +1,4 @@
-val ktorVersion = "3.6.1"
+val ktorVersion = "3.6.2"
 
 dependencies {
     api(project(":models"))
