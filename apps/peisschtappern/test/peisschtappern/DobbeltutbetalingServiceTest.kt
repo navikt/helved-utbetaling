@@ -55,6 +55,17 @@ class DobbeltutbetalingServiceTest {
     }
 
     @Test
+    fun `finn skiller på sakId - samme behandlingId i ulike saker er ikke duplikater`() {
+        val daos = listOf(
+            statusDao(key = "k1", offset = 1, sakId = "sak-1", fagsystem = "VALP", linjer = listOf(linje(behandlingId = "1"))),
+            statusDao(key = "k2", offset = 2, sakId = "sak-2", fagsystem = "VALP", linjer = listOf(linje(behandlingId = "1"))),
+        )
+        val result = DobbeltutbetalingService.finn(daos)
+
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
     fun `finn akkumulerer alle kilder på samme suspect`() {
         val daos = listOf(
             statusDao(key = "k1", offset = 1, linjer = listOf(linje())),
@@ -83,11 +94,15 @@ class DobbeltutbetalingServiceTest {
         key: String = UUID.randomUUID().toString(),
         partition: Int = 0,
         offset: Long = 1L,
+        sakId: String = "sak-1",
+        fagsystem: String = "AAP",
+        simulering: Boolean = false,
         linjer: List<DetaljerLinje> = emptyList(),
     ): Daos {
         val statusReply = StatusReply(
             status = Status.OK,
             detaljer = Detaljer(ytelse = Fagsystem.AAP, linjer = linjer),
+            simulering = simulering,
         )
         val now = Instant.now().toEpochMilli()
         return Daos(
@@ -101,6 +116,8 @@ class DobbeltutbetalingServiceTest {
             stream_time_ms = now,
             system_time_ms = now,
             trace_id = null,
+            sakId = sakId,
+            fagsystem = fagsystem,
         )
     }
 

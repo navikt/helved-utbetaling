@@ -66,6 +66,8 @@ class PeisschtappernClient(
                 .query("klassekode", brann.klassekode)
                 .query("fom", brann.fom.toString())
                 .query("tom", brann.tom.toString())
+                .query("sakId", brann.sakId)
+                .query("fagsystem", brann.fagsystem)
             is PendingMismatch -> return
         }
         val response = http(request)
@@ -110,8 +112,8 @@ data class Dobbeltutbetaling(
     val tom: LocalDate,
     val beløp: UInt,
     val kilder: Map<String, Kilde>,
-    override val sakId: String? = null,
-    override val fagsystem: String? = null,
+    override val sakId: String,
+    override val fagsystem: String,
 ) : Brann {
     val antallKilder: Int get() = kilder.size
 

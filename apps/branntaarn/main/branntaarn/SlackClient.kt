@@ -203,15 +203,21 @@ internal fun jsonDobbeltutbetalinger(suspects: List<Dobbeltutbetaling>, config: 
 
         val displayLimit = 20
         suspects.take(displayLimit).forEach { suspect ->
-            val peisenLink = if (suspect.sakId != null && suspect.fagsystem != null)
-                "\n<${config.peisen.host}/sak?sakId=${suspect.sakId}&fagsystem=${suspect.fagsystem}|Åpne i Peisen>"
-            else ""
+            val peisenUrl = Uri.of("${config.peisen.host}/sak")
+                .query("sakId", suspect.sakId)
+                .query("fagsystem", suspect.fagsystem)
             add("""
             {
               "type": "section",
               "text": {
                 "type": "mrkdwn",
-                "text": "*${suspect.behandlingId}* — ${suspect.klassekode}\nPeriode: ${suspect.fom} – ${suspect.tom} | Beløp: ${suspect.beløp} | Antall OK: ${suspect.antallKilder}$peisenLink"
+                "text": "*${suspect.sakId}* — ${suspect.fagsystem}\nPeriode: ${suspect.fom} – ${suspect.tom} | Beløp: ${suspect.beløp} | Antall OK: ${suspect.antallKilder}"
+              },
+              "accessory": {
+                "type": "button",
+                "text": { "type": "plain_text", "text": "peisen :wood:", "emoji": true },
+                "url": "$peisenUrl",
+                "action_id": "button-action-4"
               }
             }
             """.trimIndent())

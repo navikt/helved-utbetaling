@@ -34,6 +34,8 @@ class BrannTest {
             tom = LocalDate.of(2026, 1, 31),
             beløp = 1000u,
             kilder = emptyMap(),
+            sakId = "sak-1",
+            fagsystem = "AAP",
         )
 
         val json = KotlinxJson.encodeToJsonElement(Brann.serializer(), brann).jsonObject
@@ -53,11 +55,13 @@ class BrannTest {
 
     @Test
     fun `JSON med dobbelt_utbetaling deserialiseres til Dobbeltutbetaling`() {
-        val json = """{"@type":"dobbelt_utbetaling","behandlingId":"beh-1","klassekode":"DAGP","fom":"2026-01-01","tom":"2026-01-31","beløp":1000,"kilder":{}}"""
+        val json = """{"@type":"dobbelt_utbetaling","behandlingId":"beh-1","klassekode":"DAGP","fom":"2026-01-01","tom":"2026-01-31","beløp":1000,"kilder":{},"sakId":"sak-1","fagsystem":"AAP"}"""
 
         val result = KotlinxJson.decodeFromString(Brann.serializer(), json)
 
         assertTrue(result is Dobbeltutbetaling, "Expected Dobbeltutbetaling, got ${result::class}")
         assertEquals("beh-1", result.behandlingId)
+        assertEquals("sak-1", result.sakId)
+        assertEquals("AAP", result.fagsystem)
     }
 }

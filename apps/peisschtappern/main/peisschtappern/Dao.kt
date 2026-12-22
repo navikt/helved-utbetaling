@@ -263,12 +263,34 @@ data class Daos(
 
         suspend fun forEachStatus(status: String, fom: Long, tom: Long, block: (Daos) -> Unit) {
             val sql = """
-                SELECT *
-                FROM status
-                WHERE status = ?
-                    AND system_time_ms > ?
-                    AND system_time_ms < ?
-                ORDER BY system_time_ms
+                SELECT
+                    s.version,
+                    s.topic_name,
+                    s.record_key,
+                    s.record_value,
+                    s.record_partition,
+                    s.record_offset,
+                    s.timestamp_ms,
+                    s.stream_time_ms,
+                    s.system_time_ms,
+                    s.trace_id,
+                    s.commit,
+                    o.sak_id,
+                    s.fagsystem,
+                    s.status,
+                    s.headers
+                FROM status s
+                JOIN LATERAL (
+                    SELECT sak_id
+                    FROM oppdrag
+                    WHERE record_key = s.record_key
+                    ORDER BY system_time_ms DESC
+                    LIMIT 1
+                ) o ON true
+                WHERE s.status = ?
+                    AND s.system_time_ms > ?
+                    AND s.system_time_ms < ?
+                ORDER BY s.system_time_ms
             """.trimIndent()
 
             stream(sql, bind = { stmt ->

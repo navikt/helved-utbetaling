@@ -22,7 +22,7 @@ class DobbeltutbetalingApiTest {
 
     @AfterEach
     fun cleanup() {
-        TestRuntime.jdbc.truncate("peisschtappern", "status", "kjent_dobbeltutbetaling")
+        TestRuntime.jdbc.truncate("peisschtappern", "status", "oppdrag", "kjent_dobbeltutbetaling")
     }
 
     @Test
@@ -52,6 +52,8 @@ class DobbeltutbetalingApiTest {
                 klassekode = "DAGP",
                 fom = LocalDate.of(2026, 1, 1),
                 tom = LocalDate.of(2026, 1, 31),
+                sakId = "sak-1",
+                fagsystem = "AAP",
             ).slukk()
         }
 
@@ -69,6 +71,8 @@ class DobbeltutbetalingApiTest {
         val response = TestRuntime.httpClient(
             Request(Method.POST, "/api/brann/dobbeltutbetalinger")
                 .bearerAuth(TestRuntime.azure.generateToken())
+                .query("sakId", "sak-1")
+                .query("fagsystem", "AAP")
                 .query("behandlingId", "beh-1")
                 .query("klassekode", "DAGP")
                 .query("fom", "2026-01-01")
@@ -80,6 +84,8 @@ class DobbeltutbetalingApiTest {
         val kjente = transaction { KjentDobbeltutbetaling.findAll() }
         assertEquals(1, kjente.size)
         with(kjente.single()) {
+            assertEquals("sak-1", sakId)
+            assertEquals("AAP", fagsystem)
             assertEquals("beh-1", behandlingId)
             assertEquals("DAGP", klassekode)
             assertEquals(LocalDate.of(2026, 1, 1), fom)
@@ -94,6 +100,8 @@ class DobbeltutbetalingApiTest {
             val response = TestRuntime.httpClient(
                 Request(Method.POST, "/api/brann/dobbeltutbetalinger")
                     .bearerAuth(TestRuntime.azure.generateToken())
+                    .query("sakId", "sak-1")
+                    .query("fagsystem", "AAP")
                     .query("behandlingId", "beh-1")
                     .query("klassekode", "DAGP")
                     .query("fom", "2026-01-01")
@@ -115,6 +123,8 @@ class DobbeltutbetalingApiTest {
         val response = TestRuntime.httpClient(
             Request(Method.POST, "/api/brann/dobbeltutbetalinger")
                 .bearerAuth(TestRuntime.azure.generateToken())
+                .query("sakId", "sak-1")
+                .query("fagsystem", "AAP")
                 .query("behandlingId", "beh-1")
                 .query("klassekode", "DAGP")
                 .query("fom", "2026-01-01")
@@ -139,6 +149,8 @@ class DobbeltutbetalingApiTest {
         val response = TestRuntime.httpClient(
             Request(Method.POST, "/api/brann/dobbeltutbetalinger")
                 .bearerAuth(TestRuntime.azure.generateToken())
+                .query("sakId", "sak-1")
+                .query("fagsystem", "AAP")
                 .query("behandlingId", "beh-1")
                 .query("klassekode", "DAGP")
                 .query("fom", "2026-01-01")
@@ -159,6 +171,8 @@ class DobbeltutbetalingApiTest {
             val response = TestRuntime.httpClient(
                 Request(Method.POST, "/api/brann/dobbeltutbetalinger/slukk")
                     .bearerAuth(TestRuntime.azure.generateToken())
+                    .query("sakId", "sak-1")
+                    .query("fagsystem", "AAP")
                     .query("behandlingId", "beh-1")
                     .query("klassekode", "DAGP")
                     .query("fom", "2026-01-01")
@@ -180,6 +194,8 @@ class DobbeltutbetalingApiTest {
         val response = TestRuntime.httpClient(
             Request(Method.POST, "/api/brann/dobbeltutbetalinger/slukk")
                 .bearerAuth(TestRuntime.azure.generateToken())
+                .query("sakId", "sak-1")
+                .query("fagsystem", "AAP")
                 .query("behandlingId", "beh-1")
                 .query("klassekode", "DAGP")
                 .query("fom", "2026-01-01")
@@ -203,11 +219,165 @@ class DobbeltutbetalingApiTest {
         assertEquals(1, uhåndterte.size)
     }
 
+    @Test
+    fun `historisk slukking uten saksinformasjon skjuler samme dobbeltutbetaling i alle saker`() = runTest(TestRuntime.context) {
+        saveStatus(key = "k1", offset = offset, linjer = listOf(linje()))
+        saveStatus(key = "k2", offset = offset, linjer = listOf(linje()))
+
+        transaction {
+            KjentDobbeltutbetaling(
+                behandlingId = "beh-1",
+                klassekode = "DAGP",
+                fom = LocalDate.of(2026, 1, 1),
+                tom = LocalDate.of(2026, 1, 31),
+                sakId = "",
+                fagsystem = "",
+            ).slukk()
+        }
+
+        val result = TestRuntime.httpClient(
+            Request(Method.GET, "/api/brann/dobbeltutbetalinger")
+                .bearerAuth(TestRuntime.azure.generateToken())
+                .acceptJson()
+        ).bodyAs<List<Suspect>>()
+
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun `håndtering og slukking krever sakId og fagsystem`() = runTest(TestRuntime.context) {
+        for (path in listOf("/api/brann/dobbeltutbetalinger", "/api/brann/dobbeltutbetalinger/slukk")) {
+            val request = Request(Method.POST, path)
+                .bearerAuth(TestRuntime.azure.generateToken())
+                .query("behandlingId", "beh-1")
+                .query("klassekode", "DAGP")
+                .query("fom", "2026-01-01")
+                .query("tom", "2026-01-31")
+
+            assertEquals(HttpStatus.BAD_REQUEST, TestRuntime.httpClient(request.query("fagsystem", "AAP")).status)
+            assertEquals(HttpStatus.BAD_REQUEST, TestRuntime.httpClient(request.query("sakId", "sak-1")).status)
+        }
+        assertTrue(transaction { KjentDobbeltutbetaling.findAll() }.isEmpty())
+    }
+
+    @Test
+    fun `GET dobbeltutbetalinger grupperer ikke oppdrag uten sakId`() = runTest(TestRuntime.context) {
+        saveStatus(key = "k1", offset = offset, sakId = "", linjer = listOf(linje()))
+        saveStatus(key = "k2", offset = offset, sakId = "", linjer = listOf(linje()))
+        saveStatus(key = "k3", offset = offset, linjer = listOf(linje()))
+        saveStatus(key = "k4", offset = offset, linjer = listOf(linje()))
+
+        val result = TestRuntime.httpClient(
+            Request(Method.GET, "/api/brann/dobbeltutbetalinger")
+                .bearerAuth(TestRuntime.azure.generateToken())
+                .acceptJson()
+        ).bodyAs<List<Suspect>>()
+
+        val suspect = result.single()
+        assertEquals("sak-1", suspect.sakId)
+        assertEquals(setOf("k3", "k4"), suspect.kilder.values.map { it.key }.toSet())
+    }
+
+    @Test
+    fun `GET dobbeltutbetalinger henter sakId fra oppdrag og skiller ulike saker med lik behandlingId`() = runTest(TestRuntime.context) {
+        saveStatus(key = "k1", offset = offset, sakId = "sak-1", linjer = listOf(linje(behandlingId = "1")))
+        saveStatus(key = "k2", offset = offset, sakId = "sak-2", linjer = listOf(linje(behandlingId = "1")))
+
+        val result = TestRuntime.httpClient(
+            Request(Method.GET, "/api/brann/dobbeltutbetalinger")
+                .bearerAuth(TestRuntime.azure.generateToken())
+                .acceptJson()
+        ).bodyAs<List<Suspect>>()
+
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun `GET dobbeltutbetalinger returnerer sakId fra oppdrag ved duplikat i samme sak`() = runTest(TestRuntime.context) {
+        saveStatus(key = "k1", offset = offset, sakId = "sak-1", linjer = listOf(linje(behandlingId = "1")))
+        saveStatus(key = "k2", offset = offset, sakId = "sak-1", linjer = listOf(linje(behandlingId = "1")))
+
+        val result = TestRuntime.httpClient(
+            Request(Method.GET, "/api/brann/dobbeltutbetalinger")
+                .bearerAuth(TestRuntime.azure.generateToken())
+                .acceptJson()
+        ).bodyAs<List<Suspect>>()
+
+        assertEquals(1, result.size)
+        assertEquals("sak-1", result.single().sakId)
+        assertEquals("AAP", result.single().fagsystem)
+    }
+
+    @Test
+    fun `slukking med sakId skjuler kun den aktuelle saken`() = runTest(TestRuntime.context) {
+        saveStatus(key = "k1", offset = offset, sakId = "sak-1", linjer = listOf(linje(behandlingId = "1")))
+        saveStatus(key = "k2", offset = offset, sakId = "sak-1", linjer = listOf(linje(behandlingId = "1")))
+        saveStatus(key = "k3", offset = offset, sakId = "sak-2", linjer = listOf(linje(behandlingId = "1")))
+        saveStatus(key = "k4", offset = offset, sakId = "sak-2", linjer = listOf(linje(behandlingId = "1")))
+
+        val response = TestRuntime.httpClient(
+            Request(Method.POST, "/api/brann/dobbeltutbetalinger/slukk")
+                .bearerAuth(TestRuntime.azure.generateToken())
+                .query("sakId", "sak-1")
+                .query("fagsystem", "AAP")
+                .query("behandlingId", "1")
+                .query("klassekode", "DAGP")
+                .query("fom", "2026-01-01")
+                .query("tom", "2026-01-31")
+        )
+        assertEquals(HttpStatus.OK, response.status)
+
+        val result = TestRuntime.httpClient(
+            Request(Method.GET, "/api/brann/dobbeltutbetalinger")
+                .bearerAuth(TestRuntime.azure.generateToken())
+                .acceptJson()
+        ).bodyAs<List<Suspect>>()
+
+        assertEquals(1, result.size)
+        assertEquals("sak-2", result.single().sakId)
+    }
+
+    private suspend fun saveOppdrag(
+        key: String,
+        offset: Long,
+        sakId: String,
+        fagområde: String = "AAP",
+    ) {
+        val now = Instant.now().toEpochMilli()
+        val xml = """
+            <ns2:oppdrag xmlns:ns2="http://www.trygdeetaten.no/skjema/oppdrag">
+                <oppdrag-110>
+                    <kodeFagomraade>$fagområde</kodeFagomraade>
+                    <fagsystemId>$sakId</fagsystemId>
+                </oppdrag-110>
+            </ns2:oppdrag>
+        """.trimIndent()
+        val dao = Daos(
+            version = "v1",
+            topic_name = Topics.oppdrag.name,
+            key = key,
+            value = xml,
+            partition = 0,
+            offset = offset,
+            timestamp_ms = now,
+            stream_time_ms = now,
+            system_time_ms = now,
+            trace_id = null,
+        )
+        transaction {
+            dao.insert(Channel.Oppdrag.table)
+        }
+    }
+
     private suspend fun saveStatus(
         key: String = UUID.randomUUID().toString(),
         offset: Long = 1,
+        sakId: String? = "sak-1",
         linjer: List<DetaljerLinje> = emptyList(),
     ) {
+        if (sakId != null) {
+            saveOppdrag(key = key, offset = this.offset, sakId = sakId)
+        }
         val now = Instant.now().toEpochMilli()
         val statusReply = StatusReply(
             status = Status.OK,

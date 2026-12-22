@@ -182,7 +182,7 @@ fun api(manuellEndringService: ManuellEndringService, jdbcCtx: CoroutineDatasour
             transaction {
                 coroutineScope {
                     fagsystemer.flatMap { fagsystem ->
-                        val (table, internalTable, dryrun) = fagsystem.tables()
+                        val [table, internalTable, dryrun] = fagsystem.tables()
                         val deferred: List<Deferred<List<Daos>>> = listOf(
                             async { Daos.findOppdrag(sakId, fagsystem.fagområde) },
                             async { Daos.findUtbetalinger(sakId, fagsystem.name) },
@@ -361,6 +361,9 @@ fun api(manuellEndringService: ManuellEndringService, jdbcCtx: CoroutineDatasour
             }
             Response(Status.OK).body("Created kvittering for uid:${request.key} on ${Topics.oppdrag.name}")
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             val msg = "Failed to create kvittering for uid:${request.key}"
             Log.error(msg, e)
             Response(Status.BAD_REQUEST).body(msg)
@@ -389,6 +392,9 @@ fun api(manuellEndringService: ManuellEndringService, jdbcCtx: CoroutineDatasour
             }
             Response(Status.OK)
         } catch (e: Exception) {
+            if (e is CancellationException) {
+                currentCoroutineContext().ensureActive()
+            }
             val msg =
                 "Failed to move pending utbetaling with partition ${request.partition} and offset ${request.offset}"
             Log.error(msg, e)
@@ -456,7 +462,16 @@ private fun Request.kjentDobbeltutbetaling(): KjentDobbeltutbetaling {
     val klassekode = query("klassekode") ?: badRequest("klassekode er påkrevd")
     val fom = query("fom")?.let(java.time.LocalDate::parse) ?: badRequest("fom er påkrevd")
     val tom = query("tom")?.let(java.time.LocalDate::parse) ?: badRequest("tom er påkrevd")
-    return KjentDobbeltutbetaling(behandlingId, klassekode, fom, tom)
+    val sakId = query("sakId") ?: badRequest("sakId er påkrevd")
+    val fagsystem = query("fagsystem") ?: badRequest("fagsystem er påkrevd")
+    return KjentDobbeltutbetaling(
+        behandlingId = behandlingId,
+        klassekode = klassekode,
+        fom = fom,
+        tom = tom,
+        sakId = sakId,
+        fagsystem = fagsystem,
+    )
 }
 
 @Serializable

@@ -5,6 +5,7 @@ package peisschtappern
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.UseSerializers
 import libs.kotlinx.KotlinxJson
+import libs.utils.appLog
 import models.StatusReply
 import java.time.LocalDate
 
@@ -13,21 +14,21 @@ object DobbeltutbetalingService {
     suspend fun finnUslukkede(fom: Long, tom: Long): List<Suspect> {
         val slukkede = KjentDobbeltutbetaling.findAll()
             .filter { it.slukketAt != null || it.håndtertAt != null }
-            .map { it.key }
-            .toSet()
-        return finnOk(fom, tom).filterNot { it.key in slukkede }
+        return finnOk(fom, tom).filterNot { it.erKjentI(slukkede) }
     }
 
     suspend fun finnUhåndterte(fom: Long, tom: Long): List<Suspect> {
         val håndterte = KjentDobbeltutbetaling.findAll()
             .filter { it.håndtertAt != null }
-            .map { it.key }
-            .toSet()
-        return finnOk(fom, tom).filterNot { it.key in håndterte }
+        return finnOk(fom, tom).filterNot { it.erKjentI(håndterte) }
     }
 
     fun finn(daos: List<Daos>): List<Suspect> =
         SuspectCollector().apply { daos.forEach(::add) }.duplikater()
+
+    // Rader fra før sakId/fagsystem ble en del av nøkkelen har tom sakId og gjelder alle saker
+    private fun Suspect.erKjentI(kjente: List<KjentDobbeltutbetaling>): Boolean =
+        kjente.any { it.key == key || (it.sakId.isEmpty() && it.legacyKey == legacyKey) }
 
     private suspend fun finnOk(fom: Long, tom: Long): List<Suspect> {
         val collector = SuspectCollector()
@@ -42,6 +43,11 @@ object DobbeltutbetalingService {
             val value = status.value ?: return
             val reply: StatusReply = KotlinxJson.decodeFromString(value)
             val lines = reply.detaljer?.linjer ?: emptyList()
+
+            if (status.sakId.isNullOrBlank() || status.fagsystem.isNullOrBlank()) {
+                appLog.warn("Kan ikke sjekke dobbeltutbetaling uten sakId og fagsystem (partisjon=${status.partition}, offset=${status.offset})")
+                return
+            }
 
             for (line in lines.filter { it.beløp > 0u }) {
                 val kandidat = Suspect(
@@ -77,10 +83,11 @@ data class Suspect(
     val tom: LocalDate,
     val beløp: UInt,
     val kilder: MutableMap<String, Kilde>,
-    val sakId: String? = null,
-    val fagsystem: String? = null,
+    val sakId: String,
+    val fagsystem: String,
 ) {
-    val key: String get() = "$behandlingId::$klassekode::$fom::$tom"
+    val key: String get() = "$sakId::$fagsystem::$behandlingId::$klassekode::$fom::$tom"
+    val legacyKey: String get() = "$behandlingId::$klassekode::$fom::$tom"
 
     @Serializable
     data class Kilde(
