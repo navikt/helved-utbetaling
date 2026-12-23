@@ -27,7 +27,7 @@ jobs:
 
       - run: ./gradlew apps:${{ github.workflow }}:test --continue --parallel
 
-      - uses: dorny/test-reporter@v3.0.0
+      - uses: dorny/test-reporter@v3.2.0
         if: success() || failure()
         with:
           name: tests
