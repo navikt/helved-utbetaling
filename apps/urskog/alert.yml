@@ -32,6 +32,17 @@ spec:
             namespace: helved
             severity: warning
 
+        - alert: kafka-lag
+          expr: sum(kafka_consumergroup_group_topic_sum_lag{group="helved.urskog_stream_"}) by(topic) > 50
+          for: 5m
+          annotations:
+            summary: 'topic {{ "{{ $labels.topic }}" }} har uleste records i urskog'
+            action: 'Sjekk urskog-logger og pod-status (`kubectl -n helved get pods -l app=urskog`)'
+            consequence: 'bottleneck'
+          labels:
+            namespace: helved
+            severity: warning
+
     - name: vulnerabilities
       rules:
         - alert: CriticalVulnerability
